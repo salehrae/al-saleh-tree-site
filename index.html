@@ -1045,13 +1045,23 @@
 </div>
 
 <script>
-  // Same 5-branch palette as before, so colors stay consistent.
+  // The original 5 branches keep their exact original colors so returning
+  // visitors see no change there. The December 2026 data update introduced
+  // 3 more branches with real descendants (ناصر، فرحان) plus a couple of
+  // single-person depth-4 entries with no descendants yet (حمد، موضي، شما)
+  // -- all given their own color too so nothing falls back to the generic
+  // BRANCH_FALLBACK shade just because it's a new or small branch.
   const BRANCH_COLORS = {
     'ابراهيم': '#8fb3d9', 'إبراهيم': '#8fb3d9',
     'صالح': '#8fc7a4',
     'عبدالله': '#bda6d9',
     'محمد': '#e8bd8a',
-    'عثمان': '#dd9aa6'
+    'عثمان': '#dd9aa6',
+    'ناصر': '#7fc9c9',
+    'فرحان': '#d4c77e',
+    'حمد': '#a3abc2',
+    'موضي': '#d98fc0',
+    'شما': '#b8d98f'
   };
   const BRANCH_FALLBACK = '#c7bda3';
 
