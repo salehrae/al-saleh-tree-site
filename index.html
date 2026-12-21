@@ -329,9 +329,34 @@
     background:#fff; border:1.5px solid var(--line); border-radius:var(--radius-lg);
     box-shadow:var(--shadow-lg);
   }
-  html[data-theme="modern"] .controls{ flex-direction:row; flex-wrap:wrap; }
-  html[data-theme="modern"] .controls button{ flex:1 1 auto; min-height:42px; }
-  html[data-theme="modern"] .hide-female-toggle{ flex:1 1 100%; min-height:42px; }
+  /* All 6 toolbar items (the 5 original buttons/toggle plus the hint,
+     moved into this row -- see its own comment in the HTML) share ONE
+     compact, non-wrapping, icon-only row -- on every screen size,
+     including a phone, not just desktop. Previously توسيع/طي shared a
+     row, إخفاء الإناث took its own full row, رجوع/بحث shared another, and
+     the hint sat as its own banner below all of that -- each with its
+     Arabic label still printed out in full. Dropping the labels (an icon
+     + a title tooltip/aria-label now carries each one's meaning instead --
+     see the HTML) is what makes a single row possible everywhere: this
+     row is now both shorter (no label means no extra line-height) and
+     narrower per item, leaving noticeably more vertical room for the tree
+     itself below, which was the actual point of this change.
+     flex:1 1 0 (not auto) + min-width:0 is what lets 6 items actually fit
+     side by side without wrapping: each only gets its equal share of the
+     row's width and can shrink below its own content's natural width,
+     instead of each demanding its full natural size first. min-height:44px
+     keeps each a reasonably sized tap target even though its icon alone
+     is small. */
+  html[data-theme="modern"] .controls{ flex-direction:row; flex-wrap:nowrap; align-items:stretch; }
+  html[data-theme="modern"] .controls button,
+  html[data-theme="modern"] .controls .hide-female-toggle{
+    flex:1 1 0; min-width:0; min-height:44px; padding:8px 4px; gap:0;
+  }
+  html[data-theme="modern"] .controls .btn-ic{ width:19px; height:19px; }
+  html[data-theme="modern"] .controls .list-hint{
+    flex:1 1 0; min-width:0; margin:0; display:flex; align-items:center; justify-content:center;
+    font-size:1.1em; padding:8px 4px; cursor:default;
+  }
 
   html[data-theme="modern"] .row{ min-height:48px; padding:6px 10px; border-radius:var(--radius-md); gap:10px; transition:background .12s ease; }
   html[data-theme="modern"] .row:hover{ background:var(--gold-light); }
@@ -665,6 +690,12 @@
        search-form/chart pair just below. */
     .tree-content{ display:flex; flex-direction:column; height:100%; min-height:0; min-width:0; }
     .controls{ flex:0 0 auto; }
+    /* No phone/tablet override here anymore: the base icon-only, single-row
+       .controls rule (see its own comment where it's defined) now applies
+       on every screen size, including this one -- that's the whole point
+       of going icon-only, it leaves the toolbar compact enough to no
+       longer need a separate, bigger wrapping layout just for small
+       screens, and frees up extra vertical room for the tree below. */
     /* #listSearchPanel reuses .relatives-search-panel's own flex:1 1 auto
        + overflow-y:auto treatment (its rule is a few lines down, shared
        with أقربائي/فرعي) -- it's now a full, independently-scrolling view
@@ -672,7 +703,6 @@
        an ambiguous match's extra candidate cards can no longer end up
        clipped with nothing able to scroll to them (the bug this replaced). */
     .list-tree-panel.panel-shown{ display:flex; flex-direction:column; height:100%; min-height:0; min-width:0; }
-    .list-tree-panel > .list-hint{ flex:0 0 auto; }
     /* min-width:0 alongside overflow-y:auto is what keeps THIS PANE itself
        from growing wider than the screen when a deeply-expanded row
        (توسيع الكل can run 13 generations deep) is a bit wider than
@@ -901,19 +931,34 @@
 
   <div class="tree-viewport">
     <div class="tree-content" id="treeContent">
+      <!-- Icon-only now, on every screen size (no text labels) -- a plain
+           icon takes far less room than its own Arabic label did, so all 6
+           items fit on one compact row everywhere, including on a phone,
+           instead of wrapping into several rows and eating into the tree's
+           own space below. title= gives a hover tooltip on desktop; the
+           aria-label keeps each control's purpose available to screen
+           readers now that there's no visible text naming it. -->
       <div class="controls">
-        <button id="expandAllBtn"><svg class="btn-ic"><use href="#ic-expand"></use></svg> توسيع الكل</button>
-        <button id="collapseAllBtn"><svg class="btn-ic"><use href="#ic-collapse"></use></svg> طي الكل</button>
-        <label class="hide-female-toggle"><input type="checkbox" id="hideFemaleChk"> <svg class="btn-ic"><use href="#ic-eye-off"></use></svg> إخفاء الإناث</label>
-        <button id="listSearchToggleBtn"><svg class="btn-ic"><use href="#ic-search"></use></svg> بحث</button>
-        <button id="listBackBtn" disabled><svg class="btn-ic"><use href="#ic-arrow-left"></use></svg> رجوع</button>
+        <button id="expandAllBtn" title="توسيع الكل" aria-label="توسيع الكل"><svg class="btn-ic"><use href="#ic-expand"></use></svg></button>
+        <button id="collapseAllBtn" title="طي الكل" aria-label="طي الكل"><svg class="btn-ic"><use href="#ic-collapse"></use></svg></button>
+        <label class="hide-female-toggle" title="إخفاء الإناث"><input type="checkbox" id="hideFemaleChk" aria-label="إخفاء الإناث"> <svg class="btn-ic"><use href="#ic-eye-off"></use></svg></label>
+        <button id="listSearchToggleBtn" title="بحث" aria-label="بحث"><svg class="btn-ic"><use href="#ic-search"></use></svg></button>
+        <button id="listBackBtn" disabled title="رجوع" aria-label="رجوع"><svg class="btn-ic"><use href="#ic-arrow-left"></use></svg></button>
+        <!-- Moved here (was its own full-width banner below) so all 6
+             toolbar items share this one compact row. Hidden/shown together
+             with the tree view itself (see showListSearchForm/showListTree)
+             since it's only relevant while browsing the tree, not while
+             filling in the 5-field search. Kept as just the 👆 emoji, same
+             icon-only treatment as its 5 siblings here -- the full sentence
+             is still available as a tooltip/to screen readers. -->
+        <p class="list-hint" id="listHint" title="اضغط على الاسم لفتح أو طي الفرع" aria-label="اضغط على الاسم لفتح أو طي الفرع">👆</p>
       </div>
 
       <!-- شجرة الصالح's own standalone search view, same pattern as
            أقربائي/فرعي's #relativesSearchPanel/#orgSearchPanel just below
            in this file: while بحث is open, this REPLACES the tree view
-           entirely (list-hint + #treeViewport, now wrapped as
-           #listTreePanel) instead of squeezing 5 fields in above
+           entirely (#treeViewport, wrapped as #listTreePanel, plus the
+           hint up in .controls) instead of squeezing 5 fields in above
            still-visible tree rows -- a small embedded panel used to get
            cramped/unreachable on a phone once an ambiguous match added
            extra candidate cards. See showListSearchForm()/showListTree(). -->
@@ -956,7 +1001,6 @@
            their search form) -- see the .panel-shown class in the base
            CSS near .circular-chart-panel.panel-shown, above. -->
       <div class="list-tree-panel panel-shown" id="listTreePanel">
-        <p class="list-hint">👆 اضغط على الاسم لفتح أو طي الفرع</p>
         <div id="treeViewport">
           <p class="load-note" id="loadNote">جارٍ تحميل الشجرة…</p>
         </div>
@@ -2545,6 +2589,7 @@
   // submits it. ----
   const listSearchPanelEl = document.getElementById('listSearchPanel');
   const listTreePanelEl = document.getElementById('listTreePanel');
+  const listHintEl = document.getElementById('listHint');
   const listSearchToggleBtn = document.getElementById('listSearchToggleBtn');
   const searchResultsBox = document.getElementById('searchResults');
   const LIST_SEARCH_FIELD_IDS = ['searchName','searchFather','searchGrandfather','searchGGFather','searchBranch'];
@@ -2552,10 +2597,16 @@
   function showListSearchForm(){
     listSearchPanelEl.style.display = 'block';
     listTreePanelEl.classList.remove('panel-shown');
+    // the hint is about reading the TREE rows -- irrelevant while filling
+    // in the 5-field search, so it hides along with the tree itself even
+    // though it now lives in .controls (which otherwise stays visible
+    // throughout, unlike #listSearchPanel/#listTreePanel)
+    if(listHintEl) listHintEl.style.display = 'none';
   }
   function showListTree(){
     listSearchPanelEl.style.display = 'none';
     listTreePanelEl.classList.add('panel-shown');
+    if(listHintEl) listHintEl.style.display = '';
   }
 
   function resetListSearchPanel(){
