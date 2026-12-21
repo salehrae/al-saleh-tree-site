@@ -769,13 +769,28 @@
 
      "Phone" here is (hover:none) and (pointer:coarse) -- a touch-primary
      device, same test the app-shell media query above uses -- narrowed
-     further by max-width:1000px so it fires in landscape only when the
-     device's long edge is phone-sized. Every current phone's landscape
-     width tops out well under that (even the largest, ~930px); every
-     current iPad's landscape width starts at 1024px and up, so iPads are
-     never caught by this rule. A computer never matches at all, since a
-     mouse-driven browser is (hover:hover) and (pointer:fine) regardless of
-     how its window is resized. */
+     further by the .phone-device class, which a small inline script (right
+     after this overlay's own <div>, below) sets based on the device's
+     SHORT side, not its current landscape width.
+
+     An earlier version of this rule used a plain max-width:1000px check
+     instead of that class -- but max-width only sees the CURRENT viewport
+     width, which in landscape IS the device's long edge. That reliably
+     excluded an iPad (long edge 1024px+), but wrongly caught an Android
+     tablet or an unfolded foldable phone whenever its particular landscape
+     width still happened to land under 1000px, even though its screen is
+     every bit as roomy as an iPad's -- reported as "a fold phone / Android
+     tablet should open fine in landscape too, exactly like an iPad."
+
+     The device's short side (whichever of width/height is currently the
+     narrower one) stays the same number no matter which way the device is
+     rotated, so it is what actually separates "phone" from "tablet /
+     unfolded foldable / iPad" -- a phone's short side tops out well under
+     500px even on today's largest phones, while every tablet, unfolded
+     foldable, and iPad has a short side comfortably above that. A computer
+     never matches at all regardless of this class, since a mouse-driven
+     browser is (hover:hover) and (pointer:fine) regardless of how its
+     window is resized. */
   #orientationLockOverlay{
     display:none;
     position:fixed; inset:0; z-index:99999;
@@ -799,8 +814,8 @@
   }
   #orientationLockOverlay .orient-msg{ font-size:1.15em; font-weight:700; margin:0; max-width:320px; }
   #orientationLockOverlay .orient-sub{ font-size:.9em; opacity:.92; margin:0; max-width:300px; }
-  @media (orientation: landscape) and (max-width: 1000px) and (hover: none) and (pointer: coarse){
-    #orientationLockOverlay{ display:flex; }
+  @media (orientation: landscape) and (hover: none) and (pointer: coarse){
+    html.phone-device #orientationLockOverlay{ display:flex; }
   }
 </style>
 </head>
@@ -810,6 +825,26 @@
   <p class="orient-msg">يرجى تدوير الجهاز إلى الوضع العمودي</p>
   <p class="orient-sub">هذا الموقع مصمم للعرض الرأسي على الهاتف</p>
 </div>
+<script>
+(function(){
+  // See the big comment on #orientationLockOverlay's own CSS, above, for
+  // why the device's SHORT side (not its current landscape width) is what
+  // decides "phone" here. Math.min of screen.width/height always gives that
+  // short side, since those two simply swap with rotation -- whichever is
+  // smaller right now is the device's narrow edge either way. This runs
+  // synchronously, this early, specifically so the class is already set
+  // before the rest of the page (and the CSS rule that depends on it) ever
+  // gets a chance to matter.
+  var PHONE_SHORT_SIDE_MAX = 500;
+  function updatePhoneDeviceFlag(){
+    var shortSide = Math.min(window.screen.width, window.screen.height);
+    document.documentElement.classList.toggle('phone-device', shortSide <= PHONE_SHORT_SIDE_MAX);
+  }
+  updatePhoneDeviceFlag();
+  window.addEventListener('resize', updatePhoneDeviceFlag);
+  window.addEventListener('orientationchange', updatePhoneDeviceFlag);
+})();
+</script>
 <!-- Shared, standalone full-screen page for "several real people match
      these exact 5 names" -- used by all three pages (شجرة الصالح، أقربائي،
      فرعي) via showAmbiguousMatches() below. It used to be a small list
