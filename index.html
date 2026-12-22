@@ -152,6 +152,23 @@
   }
   .hide-female-toggle:hover{ box-shadow:var(--shadow-md); transform:translateY(-1px); }
   .hide-female-toggle input{ accent-color:#fff; }
+  /* شجرة الصالح's toolbar only (icon-only there -- see its own HTML
+     comment): the checkbox's own native square is visually hidden (it's
+     still a real, focusable, clickable checkbox -- just not drawn, since
+     the whole label already toggles it) and the woman icon takes its
+     place instead, in green so it reads as a deliberate colored accent
+     against the button's green background rather than blending in like a
+     plain white icon would. Dimming it once checked (females ARE hidden)
+     mirrors the same opacity:.4 convention this file already uses for
+     "off"/disabled controls elsewhere. */
+  html[data-theme="modern"] .hide-female-toggle input[type="checkbox"]{
+    position:absolute; width:1px; height:1px; margin:-1px; padding:0;
+    overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0;
+  }
+  html[data-theme="modern"] .hide-female-toggle .ic-female{
+    fill:#32CD32; stroke:none; opacity:1; transition:opacity .15s ease;
+  }
+  html[data-theme="modern"] .hide-female-toggle input:checked ~ .ic-female{ opacity:.4; }
 
   .tree-viewport{
     background:#fbfdfc;
@@ -350,9 +367,14 @@
   html[data-theme="modern"] .controls{ flex-direction:row; flex-wrap:nowrap; align-items:stretch; }
   html[data-theme="modern"] .controls button,
   html[data-theme="modern"] .controls .hide-female-toggle{
-    flex:1 1 0; min-width:0; min-height:44px; padding:8px 4px; gap:0;
+    flex:1 1 0; min-width:0; min-height:44px; padding:8px 4px; gap:3px;
   }
   html[data-theme="modern"] .controls .btn-ic{ width:19px; height:19px; }
+  /* Two icons share this one cell (eye-off + the green woman icon below),
+     so each gets slightly smaller than the other buttons' single icon --
+     still comfortably readable, but the pair fits the same compact cell
+     width as everything else next to it. */
+  html[data-theme="modern"] .controls .hide-female-toggle .btn-ic{ width:16px; height:16px; }
   html[data-theme="modern"] .controls .list-hint{
     flex:1 1 0; min-width:0; margin:0; display:flex; align-items:center; justify-content:center;
     font-size:1.1em; padding:8px 4px; cursor:default;
@@ -903,6 +925,13 @@
   <symbol id="ic-eye-off" viewBox="0 0 24 24"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-10-8-10-8a18.46 18.46 0 0 1 4.22-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 10 8 10 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="2" y1="2" x2="22" y2="22"/></symbol>
   <symbol id="ic-arrow-left" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></symbol>
   <symbol id="ic-rotate" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></symbol>
+  <!-- Filled (not stroked, unlike its siblings above) so it reads as a solid
+       little "woman" pictogram, the same idea as a restroom sign: a head
+       circle over a dress silhouette with a notch between the two legs. -->
+  <symbol id="ic-female" viewBox="0 0 24 24">
+    <circle cx="12" cy="4" r="2.2"/>
+    <path d="M12 7 L15 7 L13.4 12 L17 16 L13 16 L13 22 L11 22 L11 16 L7 16 L10.6 12 Z"/>
+  </symbol>
   <symbol id="ic-tree" viewBox="0 0 24 24">
     <circle cx="12" cy="4.5" r="2"/><circle cx="5.5" cy="15" r="2"/><circle cx="18.5" cy="15" r="2"/>
     <line x1="12" y1="6.5" x2="6.2" y2="13.3"/><line x1="12" y1="6.5" x2="17.8" y2="13.3"/>
@@ -941,7 +970,14 @@
       <div class="controls">
         <button id="expandAllBtn" title="توسيع الكل" aria-label="توسيع الكل"><svg class="btn-ic"><use href="#ic-expand"></use></svg></button>
         <button id="collapseAllBtn" title="طي الكل" aria-label="طي الكل"><svg class="btn-ic"><use href="#ic-collapse"></use></svg></button>
-        <label class="hide-female-toggle" title="إخفاء الإناث"><input type="checkbox" id="hideFemaleChk" aria-label="إخفاء الإناث"> <svg class="btn-ic"><use href="#ic-eye-off"></use></svg></label>
+        <!-- The plain checkbox square a native <input type=checkbox> draws
+             on its own was hard to read against the button's own green --
+             replaced with the green "ic-female" symbol instead (CSS below
+             hides the native box itself but keeps it functional: the whole
+             label is still what you click/tap, and it's still a real
+             checkbox for assistive tech). The eye-off icon still names the
+             action (hide); this new icon names what it hides (الإناث). -->
+        <label class="hide-female-toggle" title="إخفاء الإناث"><input type="checkbox" id="hideFemaleChk" aria-label="إخفاء الإناث"><svg class="btn-ic"><use href="#ic-eye-off"></use></svg><svg class="btn-ic ic-female" aria-hidden="true"><use href="#ic-female"></use></svg></label>
         <button id="listSearchToggleBtn" title="بحث" aria-label="بحث"><svg class="btn-ic"><use href="#ic-search"></use></svg></button>
         <button id="listBackBtn" disabled title="رجوع" aria-label="رجوع"><svg class="btn-ic"><use href="#ic-arrow-left"></use></svg></button>
         <!-- Moved here (was its own full-width banner below) so all 6
