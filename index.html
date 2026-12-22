@@ -2401,12 +2401,31 @@
     return wrap;
   }
 
+  // On mobile, #treeViewport is its own fixed-height, independently
+  // scrolling pane (see its rule inside the touch media query), so
+  // resetting its own scrollTop is all that's needed there. On desktop
+  // there's no such inner scroller -- the whole page scrolls normally, and
+  // #treeViewport just grows tall in the page flow -- so if the person had
+  // scrolled down into a long list before tapping a name, the page's own
+  // scroll position stayed put after the content swapped out from under
+  // it, leaving the newly-centered (green) row off-screen above instead of
+  // "jumping to the top" as requested. scrollIntoView on #treeContent (the
+  // toolbar + quick-jump chips + breadcrumb + tree, all together) fixes
+  // this on desktop by scrolling the page itself, and is a harmless no-op
+  // on mobile since that block is already pinned at the top of the fixed
+  // app shell there.
+  function scrollTreeIntoView(){
+    const content = document.getElementById('treeContent');
+    if(content) content.scrollIntoView({ block: 'start', behavior: 'auto' });
+  }
+
   function renderOverviewList(){
     listCenterNode = null;
     const viewport = document.getElementById('treeViewport');
     viewport.innerHTML = '';
     viewport.appendChild(buildListRows(data, DEFAULT_OPEN_DEPTH, false, 0, false));
     viewport.scrollTop = 0;
+    scrollTreeIntoView();
     updateGenBreadcrumb(null);
   }
 
@@ -2416,6 +2435,7 @@
     viewport.innerHTML = '';
     viewport.appendChild(buildListRows(node, 2, true, 0, true));
     viewport.scrollTop = 0;
+    scrollTreeIntoView();
     updateGenBreadcrumb(node);
   }
 
