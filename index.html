@@ -296,17 +296,28 @@
   body.hide-female .node.gender-female{ display:none; }
 
   /* The centered view's own top row (see buildListRows/renderCenteredList):
-     tinted and bordered like .list-hint's own gold accent so it reads as
+     solid green fill (the site's own --gold-gradient, the same green used
+     on every button) with white name/count/toggle text, so it reads as
      "you are here, tap to go back up", distinct from an ordinary
      drill-further-in row below it. its "▴" up-toggle (replacing the usual
-     ◂/spacer -- see buildListRows) uses the same .toggle sizing/color but
-     a bolder weight, since it's the one glyph on this page that means "go
-     up" rather than "go deeper". */
+     ◂/spacer -- see buildListRows) uses the same .toggle sizing but a
+     bolder weight and white colour, since it's the one glyph on this page
+     that means "go up" rather than "go deeper". */
   .centered-row-top{
-    background:var(--gold-light); border:1.5px solid var(--gold);
+    background:var(--gold-gradient); border:1.5px solid var(--gold-dark);
   }
-  .centered-row-top:hover{ background:var(--gold-light); }
+  .centered-row-top .name.male, .centered-row-top .name.female{ color:#fff; }
+  .centered-row-top .count{ color:rgba(255,255,255,.85); }
+  .centered-row-top .up-toggle{ color:#fff; }
   .up-toggle{ font-weight:900; font-size:1em; }
+
+  /* Direct children of the centered node get a light-blue row background;
+     grandchildren get a light-yellow one -- set only when buildListRows is
+     rendering a centered view (isCenteredView), never in the overview's
+     root-chain/branch rows. The existing .name.male (black) / .name.female
+     (red) text colours above are left untouched on top of either tint. */
+  .rel-depth-1{ background:#dbe9fb; }
+  .rel-depth-2{ background:#fdf0c4; }
 
   .highlight-flash{ animation: flash 1.8s ease; }
   @keyframes flash{ 0%{ background:#fff3b0; } 100%{ background:transparent; } }
@@ -391,6 +402,9 @@
 
   html[data-theme="modern"] .row{ min-height:48px; padding:6px 10px; border-radius:var(--radius-md); gap:10px; transition:background .12s ease; }
   html[data-theme="modern"] .row:hover{ background:var(--gold-light); }
+  html[data-theme="modern"] .row.centered-row-top:hover{ background:var(--gold-gradient); }
+  html[data-theme="modern"] .row.rel-depth-1:hover{ background:#dbe9fb; }
+  html[data-theme="modern"] .row.rel-depth-2:hover{ background:#fdf0c4; }
   html[data-theme="modern"] .toggle{ width:22px; height:22px; font-size:1em; line-height:22px; }
   html[data-theme="modern"] .spacer{ width:22px; }
   html[data-theme="modern"] .branch-bar{
@@ -2347,7 +2361,17 @@
   // separate undo history needs to be tracked anywhere. (Defined here,
   // inside boot(), so they share a scope with updateListBackBtn/
   // showListTree, which are also boot()-local.)
-  function buildListRows(node, remainingLevels, isTop){
+  // relDepth counts rows down from the centered node (0=the centered node
+  // itself, 1=its direct children, 2=its grandchildren) and isCenteredView
+  // flags whether this build is for the centered view at all -- only then
+  // do rel-depth-1/rel-depth-2 classes get applied (blue for children,
+  // yellow for grandchildren, per the user's colour-coding request); the
+  // overview reuses this same function to render the root chain + the 10
+  // branch rows, which are not "children"/"grandchildren" of anything
+  // centered, so it always passes isCenteredView=false and gets none of
+  // this tinting.
+  function buildListRows(node, remainingLevels, isTop, relDepth, isCenteredView){
+    relDepth = relDepth || 0;
     const wrap = document.createElement('div');
     wrap.className = 'node' + (node.gender === 'female' ? ' gender-female' : '');
     const row = buildRow(node);
@@ -2363,13 +2387,15 @@
       if(indicator) indicator.replaceWith(upIndicator); else row.appendChild(upIndicator);
       row.addEventListener('click', () => centerListOn(node._parent || null));
     } else {
+      if(isCenteredView && relDepth === 1) row.classList.add('rel-depth-1');
+      else if(isCenteredView && relDepth >= 2) row.classList.add('rel-depth-2');
       row.addEventListener('click', () => centerListOn(node));
     }
 
     if(remainingLevels > 0 && node._children.length){
       const childWrap = document.createElement('div');
       childWrap.className = 'children';
-      node._children.forEach(c => childWrap.appendChild(buildListRows(c, remainingLevels - 1, false)));
+      node._children.forEach(c => childWrap.appendChild(buildListRows(c, remainingLevels - 1, false, relDepth + 1, isCenteredView)));
       wrap.appendChild(childWrap);
     }
     return wrap;
@@ -2379,7 +2405,7 @@
     listCenterNode = null;
     const viewport = document.getElementById('treeViewport');
     viewport.innerHTML = '';
-    viewport.appendChild(buildListRows(data, DEFAULT_OPEN_DEPTH, false));
+    viewport.appendChild(buildListRows(data, DEFAULT_OPEN_DEPTH, false, 0, false));
     viewport.scrollTop = 0;
     updateGenBreadcrumb(null);
   }
@@ -2388,7 +2414,7 @@
     listCenterNode = node;
     const viewport = document.getElementById('treeViewport');
     viewport.innerHTML = '';
-    viewport.appendChild(buildListRows(node, 2, true));
+    viewport.appendChild(buildListRows(node, 2, true, 0, true));
     viewport.scrollTop = 0;
     updateGenBreadcrumb(node);
   }
