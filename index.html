@@ -264,6 +264,28 @@
   .ambiguous-item .ambiguous-name{ font-weight:800; font-size:1.08em; color:var(--maroon); margin-bottom:6px; }
   .ambiguous-item .ambiguous-path{ color:#5c7868; font-size:.88em; line-height:1.8; }
 
+  /* ---- شجرة الصالح's 👆 help popup (#listHelpOverlay) -- see its own HTML
+     comment, above #ambiguousOverlay's markup, for why this is a small
+     centered card over a dim backdrop rather than a full-page takeover. ---- */
+  .list-help-overlay{
+    position:fixed; inset:0; z-index:100000; background:rgba(13,30,22,.55);
+    display:flex; align-items:center; justify-content:center; padding:20px; box-sizing:border-box;
+  }
+  .list-help-overlay[hidden]{ display:none; }
+  .list-help-card{
+    position:relative; background:#fff; border-radius:var(--radius-lg); max-width:360px; width:100%;
+    padding:24px 20px 20px; box-shadow:var(--shadow-lg); text-align:center; box-sizing:border-box;
+  }
+  .list-help-card h2{ margin:0 0 14px; font-size:1.05em; font-weight:800; color:var(--gold-dark); }
+  .list-help-card p{ margin:0 0 10px; font-size:.92em; line-height:1.8; color:var(--ink-soft); text-align:right; }
+  .list-help-card p:last-of-type{ margin-bottom:0; }
+  #listHelpCloseBtn{
+    position:absolute; top:10px; left:10px; width:30px; height:30px; border:none; border-radius:50%;
+    background:var(--gold-light); color:var(--gold-dark); cursor:pointer; font-size:1em; line-height:1;
+    display:flex; align-items:center; justify-content:center; transition:background .15s ease, color .15s ease;
+  }
+  #listHelpCloseBtn:hover{ background:var(--gold); color:#fff; }
+
   /* the full mobile "app shell" layout (header/pills/toolbar/hint fixed,
      only the tree or chart scrolling) lives in one place near the very
      end of this stylesheet, after the circular-theme rules it also
@@ -397,7 +419,7 @@
   html[data-theme="modern"] .controls .hide-female-toggle .ic-female{ width:24px; height:24px; }
   html[data-theme="modern"] .controls .list-hint{
     flex:1 1 0; min-width:0; margin:0; display:flex; align-items:center; justify-content:center;
-    font-size:1.1em; padding:8px 4px; cursor:default;
+    font-size:1.1em; padding:8px 4px; cursor:pointer;
   }
 
   html[data-theme="modern"] .row{ min-height:48px; padding:6px 10px; border-radius:var(--radius-md); gap:10px; transition:background .12s ease; }
@@ -424,10 +446,15 @@
     border-inline-start:1.5px solid var(--line); margin-inline-start:15px; padding-inline-start:15px;
   }
 
-  /* ================= list hint banner (شجرة الصالح page) ================= */
+  /* ================= list hint banner (شجرة الصالح page) =================
+     شجرة الصالح's own instance (#listHint) is a real <button> now (tapping
+     it opens #listHelpOverlay); أقربائي/فرعي's plain, non-interactive <p>
+     hints share this same class purely for matching visual styling, so the
+     appearance/font-family reset below is harmless on those too. */
   .list-hint{
     background:var(--gold-light); border:1.5px solid var(--gold); border-radius:var(--radius-sm);
     padding:9px 12px; font-size:.85em; color:var(--gold-dark); font-weight:700; margin:0 0 10px;
+    font-family:inherit; appearance:none; -webkit-appearance:none;
   }
 
   /* ================= branch quick-jump row (شجرة الصالح page) =============
@@ -980,6 +1007,22 @@
   <p class="ambiguous-hint">أكثر من شخص يشترك في هذه الأسماء الخمسة — اختر المقصود عبر مسار النسب الكامل أدناه</p>
   <div class="ambiguous-list" id="ambiguousList"></div>
 </div>
+
+<!-- شجرة الصالح's 👆 toolbar button (#listHint) opens this: a short,
+     dismissible explanation of the centered drill-down interaction (tap a
+     name to advance onto it, tap the centered/green name to go back) --
+     see showListHelp/hideListHelp. A small centered card over a dim
+     backdrop, not a full-page takeover like #ambiguousOverlay, since its
+     own content is just two short lines. Dismissed by its own ✕, or by
+     tapping the dimmed backdrop outside the card. -->
+<div id="listHelpOverlay" class="list-help-overlay" hidden>
+  <div class="list-help-card">
+    <button type="button" id="listHelpCloseBtn" aria-label="إغلاق">✕</button>
+    <h2>كيف تتنقل في الشجرة</h2>
+    <p>اضغط على أي اسم لتتقدّم إليه — يظهر مع أبنائه وأحفاده فقط.</p>
+    <p>اضغط على الاسم المضغوط نفسه (بالخلفية الخضراء في الأعلى) للرجوع خطوة للخلف.</p>
+  </div>
+</div>
 <svg style="display:none" aria-hidden="true">
   <symbol id="ic-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></symbol>
   <symbol id="ic-expand" viewBox="0 0 24 24"><polyline points="7 7 12 12 17 7"/><polyline points="7 13 12 18 17 13"/></symbol>
@@ -1050,19 +1093,22 @@
              checkbox for assistive tech). The eye-off icon still names the
              action (hide); this new icon names what it hides (الإناث). -->
         <label class="hide-female-toggle" title="إخفاء الإناث"><input type="checkbox" id="hideFemaleChk" aria-label="إخفاء الإناث"><svg class="btn-ic"><use href="#ic-eye-off"></use></svg><svg class="btn-ic ic-female" aria-hidden="true"><use href="#ic-female"></use></svg></label>
+        <!-- رجوع (listBackBtn) used to live here but sat disabled almost all
+             the time -- its only job was closing the 5-field search view,
+             which بحث's own toggle (see listSearchToggleBtn below) now
+             handles by itself on a second click, so a whole dedicated
+             button for it was just confusing clutter. Removed entirely. -->
         <button id="listSearchToggleBtn" title="بحث" aria-label="بحث"><svg class="btn-ic"><use href="#ic-search"></use></svg></button>
-        <button id="listBackBtn" disabled title="رجوع" aria-label="رجوع"><svg class="btn-ic"><use href="#ic-arrow-left"></use></svg></button>
-        <!-- Moved here (was its own full-width banner below) so all 5
-             toolbar items share this one compact row. Hidden/shown together
-             with the tree view itself (see showListSearchForm/showListTree)
+        <!-- Moved here (was its own full-width banner below) so all toolbar
+             items share this one compact row. Hidden/shown together with
+             the tree view itself (see showListSearchForm/showListTree)
              since it's only relevant while browsing the tree, not while
-             filling in the 5-field search. Kept as just the 👆 emoji, same
-             icon-only treatment as its siblings here -- the full sentence
-             is still available as a tooltip/to screen readers. Wording
-             updated for تنقل's new centering behavior (see centerListOn):
-             a name no longer "opens/folds" in place, it centers the view
-             on itself, and tapping the centered name again climbs back up. -->
-        <p class="list-hint" id="listHint" title="اضغط على اسم للتنقل إليه، واضغط عليه مرة أخرى للرجوع للخلف" aria-label="اضغط على اسم للتنقل إليه، واضغط عليه مرة أخرى للرجوع للخلف">👆</p>
+             filling in the 5-field search. Now a real button (was a plain
+             <p>): tapping it opens #listHelpOverlay with the same
+             instructions spelled out as a short on-screen explanation
+             instead of only a hover tooltip, since a tooltip alone is
+             useless on a touch device. -->
+        <button type="button" class="list-hint" id="listHint" title="اضغط لمعرفة طريقة التنقل" aria-label="اضغط لمعرفة طريقة التنقل">👆</button>
       </div>
 
       <!-- شجرة الصالح's own standalone search view, same pattern as
@@ -2337,8 +2383,7 @@
   // corrections have been applied), so it all runs inside boot(). (This
   // includes buildListRows/renderOverviewList/renderCenteredList/
   // centerListOn, defined just inside boot()'s own opening brace below --
-  // they need to be in the same scope as updateListBackBtn/showListTree,
-  // which are also boot()-local.)
+  // they need to be in the same scope as showListTree, also boot()-local.)
   function boot(){
   allNodes.length = 0;
   (function collect(n){ allNodes.push(n); n._children.forEach(collect); })(data);
@@ -2359,8 +2404,8 @@
   // instead (or, from the true root, back out to the overview) -- this is
   // reversible by construction, since "up" is just node._parent, so no
   // separate undo history needs to be tracked anywhere. (Defined here,
-  // inside boot(), so they share a scope with updateListBackBtn/
-  // showListTree, which are also boot()-local.)
+  // inside boot(), so they share a scope with showListTree, also
+  // boot()-local.)
   // relDepth counts rows down from the centered node (0=the centered node
   // itself, 1=its direct children, 2=its grandchildren) and isCenteredView
   // flags whether this build is for the centered view at all -- only then
@@ -2453,7 +2498,6 @@
     } else {
       renderOverviewList();
     }
-    updateListBackBtn();
   }
 
   renderOverviewList();
@@ -2726,40 +2770,15 @@
   document.getElementById('searchGrandfather').addEventListener('input', refreshGgfOptions);
   document.getElementById('searchGGFather').addEventListener('input', refreshBranchOptions);
 
-  // رجوع's only remaining job now is closing the standalone 5-field search
-  // view (see listGoBack) -- "undo my last reveal" doesn't apply anymore
-  // now that تنقل works by centering (see centerListOn) instead of
-  // scrolling to/expanding a spot in one giant always-rendered tree:
-  // climbing back out of a centered branch is just tapping its own top
-  // row again, so there's no separate history to pop here.
-  function updateListBackBtn(){
-    const btn = document.getElementById('listBackBtn');
-    if(!btn) return;
-    const panel = document.getElementById('listSearchPanel');
-    const panelOpen = panel && panel.style.display !== 'none';
-    btn.disabled = !panelOpen;
-  }
-
-  function listGoBack(){
-    // بحث used to toggle itself closed again on a second click, which read
-    // as "I have to press بحث to get OUT of بحث" -- رجوع is the dedicated
-    // "back out of this" control everywhere else on this page, so it's
-    // what cancels an open search now too.
-    const panel = document.getElementById('listSearchPanel');
-    if(panel && panel.style.display !== 'none'){
-      showListTree();
-      updateListBackBtn();
-    }
-  }
-  document.getElementById('listBackBtn').addEventListener('click', listGoBack);
-
   // ---- شجرة الصالح page: بحث opens a standalone full-page 5-field search
   // view, same pattern as أقربائي/فرعي's own #relativesSearchPanel/
   // #orgSearchPanel (see showListSearchForm/showListTree) -- while it's
   // open it entirely REPLACES the tree view (#listTreePanel) rather than
-  // squeezing its fields in above still-visible tree rows. رجوع closes it
-  // (see listGoBack); عرض شجرة الصالح (or Enter in any of the 5 fields)
-  // submits it. ----
+  // squeezing its fields in above still-visible tree rows. بحث itself
+  // closes it again on a second click (see listSearchToggleBtn below --
+  // there used to be a separate رجوع button just for this, removed since
+  // it sat disabled/useless almost all the time); عرض شجرة الصالح (or
+  // Enter in any of the 5 fields) submits it. ----
   const listSearchPanelEl = document.getElementById('listSearchPanel');
   const listTreePanelEl = document.getElementById('listTreePanel');
   const listHintEl = document.getElementById('listHint');
@@ -2789,20 +2808,33 @@
     searchResultsBox.style.display = 'none';
   }
 
-  // بحث only OPENS the search view now -- closing it is رجوع's job (see
-  // listGoBack). It used to also toggle itself closed on a second click,
-  // which meant leaving the search required pressing بحث again instead of
-  // the رجوع button that does that job everywhere else on this page.
+  // بحث toggles the search view: opens it (and resets its fields) if it's
+  // closed, closes it (back to the tree) if it's already open -- now the
+  // only way in or out of it, since the separate رجوع button that used to
+  // handle closing it was removed (see the HTML comment above #listHint).
   listSearchToggleBtn.addEventListener('click', () => {
     if(listSearchPanelEl.style.display === 'none'){
       resetListSearchPanel();
       showListSearchForm();
       document.getElementById('searchName').focus();
     }else{
-      document.getElementById('searchName').focus();
+      showListTree();
     }
-    updateListBackBtn();
   });
+
+  // 👆 (#listHint) opens a short "how to navigate" explanation (see
+  // #listHelpOverlay's own HTML comment) instead of only being a static,
+  // hover-only tooltip -- a tap-to-open popup also works on touch devices,
+  // where a hover tooltip never shows at all. Dismissed by its own ✕ or by
+  // tapping the dimmed backdrop outside the card.
+  const listHelpOverlay = document.getElementById('listHelpOverlay');
+  if(listHintEl && listHelpOverlay){
+    listHintEl.addEventListener('click', () => { listHelpOverlay.hidden = false; });
+    document.getElementById('listHelpCloseBtn').addEventListener('click', () => { listHelpOverlay.hidden = true; });
+    listHelpOverlay.addEventListener('click', (e) => {
+      if(e.target === listHelpOverlay) listHelpOverlay.hidden = true;
+    });
+  }
 
   // deliberately stricter than search()'s fuzzy/partial matching used
   // elsewhere on this page -- all 5 names must be exact, full matches. A
