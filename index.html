@@ -408,6 +408,39 @@
     padding:9px 12px; font-size:.85em; color:var(--gold-dark); font-weight:700; margin:0 0 10px;
   }
 
+  /* ================= branch quick-jump row (شجرة الصالح page) =============
+     One pill per main branch (the depth-4 "البرانش" level), colored with
+     that branch's own BRANCH_COLORS shade for continuity with the
+     .branch-bar strip already shown next to every row. A horizontal,
+     independently-scrolling strip (not wrapping) keeps this to one slim
+     line regardless of how many branches exist, so it costs the tree
+     below the same small amount of vertical room no matter what. */
+  .branch-jump-row{
+    display:flex; gap:7px; overflow-x:auto; overflow-y:hidden;
+    padding:2px 2px 10px; margin:0; -webkit-overflow-scrolling:touch;
+  }
+  .branch-jump-chip{
+    flex:0 0 auto; display:flex; align-items:baseline; gap:5px;
+    border:none; border-radius:999px; padding:7px 14px; cursor:pointer;
+    font-family:inherit; font-size:.82em; font-weight:700; color:#fff;
+    white-space:nowrap; box-shadow:var(--shadow-sm);
+    transition:box-shadow .15s ease, transform .15s ease;
+  }
+  .branch-jump-chip:hover{ box-shadow:var(--shadow-md); transform:translateY(-1px); }
+  .branch-jump-chip:active{ transform:translateY(0); box-shadow:var(--shadow-sm); }
+  .branch-jump-chip .count{ font-weight:400; opacity:.85; font-size:.9em; }
+
+  /* ================= generation/location breadcrumb (شجرة الصالح page) ====
+     See its own HTML comment (where #genBreadcrumb is defined) for what
+     sets/clears it. Styled as a quiet inline note, not another button --
+     it's informational only, nothing to tap. */
+  .gen-breadcrumb{
+    margin:0 0 8px; padding:6px 11px; font-size:.78em; font-weight:700;
+    color:var(--gold-dark); background:var(--gold-50);
+    border:1.5px solid var(--line); border-radius:var(--radius-sm);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+
   /* ================= circular theme (radial / sunburst chart) ================= */
   .circular-view{ display:none; flex:1 1 auto; min-width:0; text-align:center; }
   html[data-theme="circular"] #treeContent{ display:none; }
@@ -713,6 +746,12 @@
        search-form/chart pair just below. */
     .tree-content{ display:flex; flex-direction:column; height:100%; min-height:0; min-width:0; }
     .controls{ flex:0 0 auto; }
+    /* Same reasoning as .controls just above: #listTreePanel is also a
+       flex column here (see .list-tree-panel.panel-shown a few lines
+       down), so its own two new children need flex:0 0 auto too, or they
+       could get squeezed by the flex layout instead of just taking their
+       own natural (small) height above the scrolling tree. */
+    .branch-jump-row, .gen-breadcrumb{ flex:0 0 auto; }
     /* No phone/tablet override here anymore: the base icon-only, single-row
        .controls rule (see its own comment where it's defined) now applies
        on every screen size, including this one -- that's the whole point
@@ -1040,6 +1079,22 @@
            their search form) -- see the .panel-shown class in the base
            CSS near .circular-chart-panel.panel-shown, above. -->
       <div class="list-tree-panel panel-shown" id="listTreePanel">
+        <!-- Quick-jump chips, one per main branch (the depth-4 "البرانش"
+             level -- see augment()/BRANCH_COLORS above). تاپping one calls
+             the same revealNode() a بحث result does: scroll to it, flash/
+             highlight it, expand whatever ancestors need opening. عبدالله
+             alone holds 670 of this tree's 2342 people, so reaching a big
+             branch no longer means scrolling past however many others
+             happen to sit above it in the list -- one tap gets there. -->
+        <div class="branch-jump-row" id="branchJumpRow"></div>
+        <!-- "Where am I" indicator: this tree runs 14 generations deep, and
+             pure indentation alone gets easy to lose track of once you're
+             several screens into a scroll. Updates whenever a row is
+             expanded/collapsed, or a بحث/quick-jump reveal lands on a row
+             (see updateGenBreadcrumb, buildNode, revealNode). Hidden until
+             the first such interaction, since "الجيل ١" isn't useful info
+             before you've actually drilled into anything. -->
+        <p class="gen-breadcrumb" id="genBreadcrumb" style="display:none"></p>
         <div id="treeViewport">
           <p class="load-note" id="loadNote">جارٍ تحميل الشجرة…</p>
         </div>
@@ -2231,6 +2286,27 @@
     return row;
   }
 
+  // ---- "where am I" generation/location indicator (#genBreadcrumb) --
+  // see its own HTML comment for the full reasoning. breadcrumbRow tracks
+  // which row it currently describes (mirroring searchMatchRow's own
+  // pattern just below) so رجوع can tell whether undoing a reveal should
+  // also clear it. ----
+  let breadcrumbRow = null;
+  function updateGenBreadcrumb(node){
+    const el = document.getElementById('genBreadcrumb');
+    if(!el) return;
+    if(!node){
+      el.style.display = 'none';
+      el.textContent = '';
+      breadcrumbRow = null;
+      return;
+    }
+    const parent = node._parent;
+    el.textContent = 'الجيل ' + (node._depth + 1) + (parent ? '  •  ' + parent.name + ' ‹ ' + node.name : '  •  ' + node.name);
+    el.style.display = '';
+    breadcrumbRow = node._row || null;
+  }
+
   function buildNode(node){
     const wrap = document.createElement('div');
     wrap.className = 'node' + (node.gender === 'female' ? ' gender-female' : '');
@@ -2249,6 +2325,7 @@
       row.addEventListener('click', () => {
         childWrap.classList.toggle('collapsed');
         row.querySelector('.toggle').classList.toggle('open');
+        updateGenBreadcrumb(node);
       });
     }
     return wrap;
@@ -2266,6 +2343,33 @@
   frag.appendChild(buildNode(data));
   viewport.appendChild(frag);
 
+  // ---- branch quick-jump chips: one per depth-4 "branch" node (see
+  // augment()/BRANCH_COLORS for why depth 4 is "the branch level"). These
+  // are literally the _children of the one node at depth 3, so allNodes
+  // already has them in the same sort_order the list itself displays them
+  // in -- the chips read left-to-right/top-to-bottom the same way the
+  // branches appear in the tree. ----
+  const branchJumpRowEl = document.getElementById('branchJumpRow');
+  if(branchJumpRowEl){
+    branchJumpRowEl.innerHTML = '';
+    allNodes.filter(n => n._depth === 4).forEach(bn => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'branch-jump-chip';
+      chip.style.background = bn._branchBase || BRANCH_FALLBACK;
+      chip.title = `الذهاب إلى فرع ${bn.name} (${bn._total} فرد)`;
+      const nameSpan = document.createElement('span');
+      nameSpan.textContent = bn.name;
+      const countSpan = document.createElement('span');
+      countSpan.className = 'count';
+      countSpan.textContent = bn._total;
+      chip.appendChild(nameSpan);
+      chip.appendChild(countSpan);
+      chip.addEventListener('click', () => revealNode(bn));
+      branchJumpRowEl.appendChild(chip);
+    });
+  }
+
   // ---- the list page's own expand/collapse-all controls (this sidebar is
   // only ever shown on the شجرة الصالح page now — the أقربائي page has its
   // own separate toolbar for stepping generations in/out) ----
@@ -2276,6 +2380,7 @@
     });
     listHistory = [];
     updateListBackBtn();
+    updateGenBreadcrumb(null);
   };
   // طي الكل no longer collapses all the way down to just the root — it
   // snaps back to the same default view the page opens with (5 generations
@@ -2290,6 +2395,7 @@
     });
     listHistory = [];
     updateListBackBtn();
+    updateGenBreadcrumb(null);
   };
   // all three pages' hide-females checkboxes stay in sync with each other
   // and with the one shared `hideFemales` flag
@@ -2587,6 +2693,7 @@
     clearSearchMatch();
     n._row.classList.add('search-match');
     searchMatchRow = n._row;
+    updateGenBreadcrumb(n);
   }
 
   function listGoBack(){
@@ -2615,6 +2722,10 @@
     // also clears the yellow shadow it set (but only if it's still the same
     // row -- a later search may have already replaced it)
     if(entry.matchedRow === searchMatchRow) clearSearchMatch();
+    // same idea for the breadcrumb: only clear it if nothing since this
+    // reveal (a later search, quick-jump, or manual row click) has already
+    // moved it on to describe a different row
+    if(entry.matchedRow === breadcrumbRow) updateGenBreadcrumb(null);
     updateListBackBtn();
   }
   document.getElementById('listBackBtn').addEventListener('click', listGoBack);
