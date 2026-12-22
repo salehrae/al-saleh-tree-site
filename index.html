@@ -274,13 +274,16 @@
     display:flex; align-items:center; gap:8px; padding:5px 8px; border-radius:6px;
     min-height:30px;
   }
-  .row.has-children{ cursor:pointer; }
+  /* Every row is a door somewhere now -- either forward onto itself
+     (centerListOn) or, for a centered view's own top row, back up to its
+     parent -- so the pointer cursor is no longer limited to rows that
+     happen to have children (see buildListRows). */
+  .row{ cursor:pointer; }
   .row:hover{ background:#eef7f0; }
   .toggle{
     width:16px; height:16px; flex:0 0 auto; text-align:center; color:var(--gold-dark);
-    font-size:.75em; user-select:none; transition:transform .15s; line-height:16px;
+    font-size:.75em; user-select:none; line-height:16px;
   }
-  .toggle.open{ transform:rotate(90deg); }
   .spacer{ width:16px; flex:0 0 auto; }
   .branch-bar{ width:4px; align-self:stretch; border-radius:3px; flex:0 0 auto; min-height:18px; }
   .name{ font-weight:600; font-size:.96em; }
@@ -290,18 +293,23 @@
   .children{
     border-inline-start:1.5px dashed #d8e6dc; margin-inline-start:12px; padding-inline-start:10px;
   }
-  .children.collapsed{ display:none; }
   body.hide-female .node.gender-female{ display:none; }
+
+  /* The centered view's own top row (see buildListRows/renderCenteredList):
+     tinted and bordered like .list-hint's own gold accent so it reads as
+     "you are here, tap to go back up", distinct from an ordinary
+     drill-further-in row below it. its "▴" up-toggle (replacing the usual
+     ◂/spacer -- see buildListRows) uses the same .toggle sizing/color but
+     a bolder weight, since it's the one glyph on this page that means "go
+     up" rather than "go deeper". */
+  .centered-row-top{
+    background:var(--gold-light); border:1.5px solid var(--gold);
+  }
+  .centered-row-top:hover{ background:var(--gold-light); }
+  .up-toggle{ font-weight:900; font-size:1em; }
 
   .highlight-flash{ animation: flash 1.8s ease; }
   @keyframes flash{ 0%{ background:#fff3b0; } 100%{ background:transparent; } }
-  /* persistent yellow shadow over the exact member found by the شجرة الصالح
-     5-field search -- unlike .highlight-flash (a brief arrival pop that
-     fades), this stays until the next search is opened */
-  .search-match{
-    box-shadow:0 0 0 3px #ffd43b, 0 0 14px 4px rgba(255,212,59,.65);
-    border-radius:10px;
-  }
 
   .load-note{ text-align:center; padding:60px 20px; color:#3f5c4c; font-size:1em; line-height:1.8; }
 
@@ -965,6 +973,7 @@
   <symbol id="ic-eye-off" viewBox="0 0 24 24"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-10-8-10-8a18.46 18.46 0 0 1 4.22-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 10 8 10 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="2" y1="2" x2="22" y2="22"/></symbol>
   <symbol id="ic-arrow-left" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></symbol>
   <symbol id="ic-rotate" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></symbol>
+  <symbol id="ic-home" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v9a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-9"/></symbol>
   <!-- Filled (not stroked, unlike its siblings above) so it reads as a solid
        "woman" pictogram matching the reference the user sent: a head
        circle, arms flaring out from the shoulders then back in at the
@@ -1003,15 +1012,22 @@
   <div class="tree-viewport">
     <div class="tree-content" id="treeContent">
       <!-- Icon-only now, on every screen size (no text labels) -- a plain
-           icon takes far less room than its own Arabic label did, so all 6
+           icon takes far less room than its own Arabic label did, so all 5
            items fit on one compact row everywhere, including on a phone,
            instead of wrapping into several rows and eating into the tree's
            own space below. title= gives a hover tooltip on desktop; the
            aria-label keeps each control's purpose available to screen
-           readers now that there's no visible text naming it. -->
+           readers now that there's no visible text naming it. (توسيع الكل
+           was dropped entirely -- with تنقل now centering on whatever you
+           tap instead of expanding it in place, see centerListOn, there's
+           no more "expand everything" to do.) -->
       <div class="controls">
-        <button id="expandAllBtn" title="توسيع الكل" aria-label="توسيع الكل"><svg class="btn-ic"><use href="#ic-expand"></use></svg></button>
-        <button id="collapseAllBtn" title="طي الكل" aria-label="طي الكل"><svg class="btn-ic"><use href="#ic-collapse"></use></svg></button>
+        <!-- Was طي الكل/collapseAllBtn ("snap back to the default view") --
+             kept the exact same job, just renamed/re-iconed now that
+             "collapse" no longer describes what it does: there's nothing
+             left to collapse once تنقل always centers instead of expanding
+             rows in place (see centerListOn/renderOverviewList). -->
+        <button id="listHomeBtn" title="الرئيسية" aria-label="الرئيسية"><svg class="btn-ic"><use href="#ic-home"></use></svg></button>
         <!-- The plain checkbox square a native <input type=checkbox> draws
              on its own was hard to read against the button's own green --
              replaced with the green "ic-female" symbol instead (CSS below
@@ -1022,14 +1038,17 @@
         <label class="hide-female-toggle" title="إخفاء الإناث"><input type="checkbox" id="hideFemaleChk" aria-label="إخفاء الإناث"><svg class="btn-ic"><use href="#ic-eye-off"></use></svg><svg class="btn-ic ic-female" aria-hidden="true"><use href="#ic-female"></use></svg></label>
         <button id="listSearchToggleBtn" title="بحث" aria-label="بحث"><svg class="btn-ic"><use href="#ic-search"></use></svg></button>
         <button id="listBackBtn" disabled title="رجوع" aria-label="رجوع"><svg class="btn-ic"><use href="#ic-arrow-left"></use></svg></button>
-        <!-- Moved here (was its own full-width banner below) so all 6
+        <!-- Moved here (was its own full-width banner below) so all 5
              toolbar items share this one compact row. Hidden/shown together
              with the tree view itself (see showListSearchForm/showListTree)
              since it's only relevant while browsing the tree, not while
              filling in the 5-field search. Kept as just the 👆 emoji, same
-             icon-only treatment as its 5 siblings here -- the full sentence
-             is still available as a tooltip/to screen readers. -->
-        <p class="list-hint" id="listHint" title="اضغط على الاسم لفتح أو طي الفرع" aria-label="اضغط على الاسم لفتح أو طي الفرع">👆</p>
+             icon-only treatment as its siblings here -- the full sentence
+             is still available as a tooltip/to screen readers. Wording
+             updated for تنقل's new centering behavior (see centerListOn):
+             a name no longer "opens/folds" in place, it centers the view
+             on itself, and tapping the centered name again climbs back up. -->
+        <p class="list-hint" id="listHint" title="اضغط على اسم للتنقل إليه، واضغط عليه مرة أخرى للرجوع للخلف" aria-label="اضغط على اسم للتنقل إليه، واضغط عليه مرة أخرى للرجوع للخلف">👆</p>
       </div>
 
       <!-- شجرة الصالح's own standalone search view, same pattern as
@@ -1298,18 +1317,9 @@
   // grandchildren), pushing the node being left so رجوع retraces it
   let orgCenterNode = null;
   let orgHistory = [];
-  // شجرة الصالح (list) page's own رجوع — mirrors the أقربائي page's history
-  // stack, but undoes a search-result "reveal" (which force-opens whatever
-  // collapsed ancestors stand between the root and the found person, then
-  // scrolls to them) instead of a wedge click. Each entry remembers only the
-  // ancestors that reveal actually had to open (so رجوع re-collapses exactly
-  // those, leaving anything the user had already opened by hand alone) plus
-  // the scroll position from right before the jump.
-  let listHistory = [];
-  // the row currently wearing the persistent yellow search-match shadow (see
-  // .search-match), so it can be cleared when a new بحث search starts or
-  // when رجوع undoes the reveal that set it
-  let searchMatchRow = null;
+  // شجرة الصالح (list) page's own navigation state: see centerListOn,
+  // renderOverviewList and renderCenteredList, below, for how this is used.
+  let listCenterNode = null;
   // The chart measures label widths with getBBox() to decide how much of
   // each name fits in its wedge, but a web font's glyphs are noticeably
   // different from the Tahoma fallback the browser uses while it's still
@@ -2248,6 +2258,9 @@
   }
 
   // ---- render ----
+  // How many levels the top-level overview walks down from the true root
+  // before stopping at "the branches" (see renderOverviewList) -- i.e. the
+  // same depth augment()/BRANCH_COLORS already treat as "البرانش".
   const DEFAULT_OPEN_DEPTH = 4;
 
   function buildRow(node){
@@ -2262,8 +2275,11 @@
     row.appendChild(bar);
 
     if(node._children.length){
+      // Purely a static "there's more this way" hint now, not an open/
+      // closed toggle state -- every tap always navigates (see
+      // buildListRows), there's nothing left to expand in place.
       const toggle = document.createElement('span');
-      toggle.className = 'toggle' + (node._depth < DEFAULT_OPEN_DEPTH ? ' open' : '');
+      toggle.className = 'toggle';
       toggle.textContent = '◂';
       row.appendChild(toggle);
     } else {
@@ -2287,61 +2303,114 @@
   }
 
   // ---- "where am I" generation/location indicator (#genBreadcrumb) --
-  // see its own HTML comment for the full reasoning. breadcrumbRow tracks
-  // which row it currently describes (mirroring searchMatchRow's own
-  // pattern just below) so رجوع can tell whether undoing a reveal should
-  // also clear it. ----
-  let breadcrumbRow = null;
+  // see its own HTML comment for the full reasoning. Every render (overview
+  // or centered, see renderOverviewList/renderCenteredList) calls this
+  // itself, so there's no separate bookkeeping needed here anymore. ----
   function updateGenBreadcrumb(node){
     const el = document.getElementById('genBreadcrumb');
     if(!el) return;
     if(!node){
       el.style.display = 'none';
       el.textContent = '';
-      breadcrumbRow = null;
       return;
     }
     const parent = node._parent;
     el.textContent = 'الجيل ' + (node._depth + 1) + (parent ? '  •  ' + parent.name + ' ‹ ' + node.name : '  •  ' + node.name);
     el.style.display = '';
-    breadcrumbRow = node._row || null;
-  }
-
-  function buildNode(node){
-    const wrap = document.createElement('div');
-    wrap.className = 'node' + (node.gender === 'female' ? ' gender-female' : '');
-    node._el = wrap;
-    const row = buildRow(node);
-    node._row = row;
-    wrap.appendChild(row);
-
-    if(node._children.length){
-      const childWrap = document.createElement('div');
-      childWrap.className = 'children' + (node._depth < DEFAULT_OPEN_DEPTH ? '' : ' collapsed');
-      node._childWrap = childWrap;
-      node._children.forEach(c => childWrap.appendChild(buildNode(c)));
-      wrap.appendChild(childWrap);
-
-      row.addEventListener('click', () => {
-        childWrap.classList.toggle('collapsed');
-        row.querySelector('.toggle').classList.toggle('open');
-        updateGenBreadcrumb(node);
-      });
-    }
-    return wrap;
   }
 
   // Everything below depends on the final tree (after stored additions/
-  // corrections have been applied), so it all runs inside boot().
+  // corrections have been applied), so it all runs inside boot(). (This
+  // includes buildListRows/renderOverviewList/renderCenteredList/
+  // centerListOn, defined just inside boot()'s own opening brace below --
+  // they need to be in the same scope as updateListBackBtn/showListTree,
+  // which are also boot()-local.)
   function boot(){
   allNodes.length = 0;
   (function collect(n){ allNodes.push(n); n._children.forEach(collect); })(data);
 
-  const viewport = document.getElementById('treeViewport');
-  viewport.innerHTML = '';
-  const frag = document.createDocumentFragment();
-  frag.appendChild(buildNode(data));
-  viewport.appendChild(frag);
+  // ---- شجرة الصالح's drill-down browsing --------------------------------
+  // buildListRows(node, remainingLevels, isTop) renders `node`'s own row,
+  // then recurses into its children while remainingLevels allows, building
+  // ONE shared shape for both of this page's two views:
+  //   - the overview (renderOverviewList): remainingLevels=DEFAULT_OPEN_DEPTH
+  //     from the true root, isTop=false throughout -- every visible row,
+  //     branch name included, is just a door further into the tree.
+  //   - a centered view (renderCenteredList): remainingLevels=2 from
+  //     whichever node is centered (so it + its children + its
+  //     grandchildren show, nothing more), isTop=true only for the
+  //     centered node's own row.
+  // Tapping any NON-top row always drills forward onto it (centerListOn);
+  // tapping the TOP row of a centered view climbs back up to its parent
+  // instead (or, from the true root, back out to the overview) -- this is
+  // reversible by construction, since "up" is just node._parent, so no
+  // separate undo history needs to be tracked anywhere. (Defined here,
+  // inside boot(), so they share a scope with updateListBackBtn/
+  // showListTree, which are also boot()-local.)
+  function buildListRows(node, remainingLevels, isTop){
+    const wrap = document.createElement('div');
+    wrap.className = 'node' + (node.gender === 'female' ? ' gender-female' : '');
+    const row = buildRow(node);
+    node._row = row;
+    wrap.appendChild(row);
+
+    if(isTop){
+      row.classList.add('centered-row-top');
+      const indicator = row.querySelector('.toggle, .spacer');
+      const upIndicator = document.createElement('span');
+      upIndicator.className = 'toggle up-toggle';
+      upIndicator.textContent = '▴';
+      if(indicator) indicator.replaceWith(upIndicator); else row.appendChild(upIndicator);
+      row.addEventListener('click', () => centerListOn(node._parent || null));
+    } else {
+      row.addEventListener('click', () => centerListOn(node));
+    }
+
+    if(remainingLevels > 0 && node._children.length){
+      const childWrap = document.createElement('div');
+      childWrap.className = 'children';
+      node._children.forEach(c => childWrap.appendChild(buildListRows(c, remainingLevels - 1, false)));
+      wrap.appendChild(childWrap);
+    }
+    return wrap;
+  }
+
+  function renderOverviewList(){
+    listCenterNode = null;
+    const viewport = document.getElementById('treeViewport');
+    viewport.innerHTML = '';
+    viewport.appendChild(buildListRows(data, DEFAULT_OPEN_DEPTH, false));
+    viewport.scrollTop = 0;
+    updateGenBreadcrumb(null);
+  }
+
+  function renderCenteredList(node){
+    listCenterNode = node;
+    const viewport = document.getElementById('treeViewport');
+    viewport.innerHTML = '';
+    viewport.appendChild(buildListRows(node, 2, true));
+    viewport.scrollTop = 0;
+    updateGenBreadcrumb(node);
+  }
+
+  // flash=true gives the newly-centered row the same brief yellow "you
+  // arrived here" pop a بحث result or quick-jump chip always used to give —
+  // a plain tap drilling in/out one level at a time doesn't need it, since
+  // the whole view visibly swapping is feedback enough on its own.
+  function centerListOn(node, flash){
+    if(node){
+      renderCenteredList(node);
+      if(flash && node._row){
+        node._row.classList.add('highlight-flash');
+        setTimeout(() => { if(node._row) node._row.classList.remove('highlight-flash'); }, 1800);
+      }
+    } else {
+      renderOverviewList();
+    }
+    updateListBackBtn();
+  }
+
+  renderOverviewList();
 
   // ---- branch quick-jump chips: one per depth-4 "branch" node (see
   // augment()/BRANCH_COLORS for why depth 4 is "the branch level"). These
@@ -2352,7 +2421,7 @@
   const branchJumpRowEl = document.getElementById('branchJumpRow');
   if(branchJumpRowEl){
     branchJumpRowEl.innerHTML = '';
-    allNodes.filter(n => n._depth === 4).forEach(bn => {
+    allNodes.filter(n => n._depth === 4 && n._children.length > 0).forEach(bn => {
       const chip = document.createElement('button');
       chip.type = 'button';
       chip.className = 'branch-jump-chip';
@@ -2365,38 +2434,19 @@
       countSpan.textContent = bn._total;
       chip.appendChild(nameSpan);
       chip.appendChild(countSpan);
-      chip.addEventListener('click', () => revealNode(bn));
+      chip.addEventListener('click', () => centerListOn(bn, true));
       branchJumpRowEl.appendChild(chip);
     });
   }
 
-  // ---- the list page's own expand/collapse-all controls (this sidebar is
-  // only ever shown on the شجرة الصالح page now — the أقربائي page has its
-  // own separate toolbar for stepping generations in/out) ----
-  document.getElementById('expandAllBtn').onclick = () => {
-    allNodes.forEach(n => {
-      if(n._childWrap) n._childWrap.classList.remove('collapsed');
-      if(n._row){ const t = n._row.querySelector('.toggle'); if(t) t.classList.add('open'); }
-    });
-    listHistory = [];
-    updateListBackBtn();
-    updateGenBreadcrumb(null);
-  };
-  // طي الكل no longer collapses all the way down to just the root — it
-  // snaps back to the same default view the page opens with (5 generations
-  // visible: DEFAULT_OPEN_DEPTH levels open, everything past that collapsed),
-  // so pressing it always returns to one known, useful orientation instead
-  // of an empty-looking single root row.
-  document.getElementById('collapseAllBtn').onclick = () => {
-    allNodes.forEach(n => {
-      const shouldBeOpen = n._depth < DEFAULT_OPEN_DEPTH;
-      if(n._childWrap) n._childWrap.classList.toggle('collapsed', !shouldBeOpen);
-      if(n._row){ const t = n._row.querySelector('.toggle'); if(t) t.classList.toggle('open', shouldBeOpen); }
-    });
-    listHistory = [];
-    updateListBackBtn();
-    updateGenBreadcrumb(null);
-  };
+  // ---- the list page's own "home" control (this sidebar is only ever
+  // shown on the شجرة الصالح page now — the أقربائي page has its own
+  // separate toolbar for stepping generations in/out). Always returns to
+  // the overview, whether you're centered deep in a branch or already
+  // looking at the overview itself -- this used to be طي الكل's job
+  // ("snap back to the default view"), kept under a new name/icon now
+  // that there's no more bulk collapsing to do. ----
+  document.getElementById('listHomeBtn').onclick = () => centerListOn(null);
   // all three pages' hide-females checkboxes stay in sync with each other
   // and with the one shared `hideFemales` flag
   function syncHideFemaleCheckboxes(checked, exceptId){
@@ -2630,103 +2680,30 @@
   document.getElementById('searchGrandfather').addEventListener('input', refreshGgfOptions);
   document.getElementById('searchGGFather').addEventListener('input', refreshBranchOptions);
 
-  // رجوع is enabled either when there's a past بحث reveal to undo, OR the
-  // standalone 5-field search view is currently open (closing THAT also
-  // counts as something to "go back" from now -- see listGoBack's own
-  // comment).
+  // رجوع's only remaining job now is closing the standalone 5-field search
+  // view (see listGoBack) -- "undo my last reveal" doesn't apply anymore
+  // now that تنقل works by centering (see centerListOn) instead of
+  // scrolling to/expanding a spot in one giant always-rendered tree:
+  // climbing back out of a centered branch is just tapping its own top
+  // row again, so there's no separate history to pop here.
   function updateListBackBtn(){
     const btn = document.getElementById('listBackBtn');
     if(!btn) return;
     const panel = document.getElementById('listSearchPanel');
     const panelOpen = panel && panel.style.display !== 'none';
-    btn.disabled = !panelOpen && listHistory.length === 0;
-  }
-
-  function clearSearchMatch(){
-    if(searchMatchRow){ searchMatchRow.classList.remove('search-match'); searchMatchRow = null; }
-  }
-
-  // On a phone the tree rows now scroll inside their own pane
-  // (#treeViewport, see the mobile "app shell" CSS) instead of the whole
-  // page scrolling, so رجوع's scroll-position save/restore has to target
-  // whichever one is actually the live scroll container right now --
-  // #treeViewport on a phone, the window itself on desktop.
-  function getScrollContainer(){
-    const el = document.getElementById('treeViewport');
-    return (el && getComputedStyle(el).overflowY === 'auto') ? el : null;
-  }
-  function currentScrollPos(){
-    const c = getScrollContainer();
-    return c ? c.scrollTop : window.scrollY;
-  }
-  function restoreScrollPos(pos){
-    const c = getScrollContainer();
-    (c || window).scrollTo({ top: pos, behavior: 'smooth' });
-  }
-
-  function revealNode(n){
-    const scrollY = currentScrollPos();
-    const openedAncestors = [];
-    let cur = n._parent;
-    while(cur){
-      if(cur._childWrap){
-        // only remember ancestors that were ACTUALLY collapsed before this —
-        // رجوع should re-collapse exactly what reveal opened, not touch
-        // anything the user had already expanded themselves
-        if(cur._childWrap.classList.contains('collapsed')){
-          openedAncestors.push(cur);
-        }
-        cur._childWrap.classList.remove('collapsed');
-        const t = cur._row && cur._row.querySelector('.toggle');
-        if(t) t.classList.add('open');
-      }
-      cur = cur._parent;
-    }
-    listHistory.push({ scrollY, openedAncestors, matchedRow: n._row });
-    updateListBackBtn();
-    n._row.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    n._row.classList.add('highlight-flash');
-    setTimeout(() => n._row.classList.remove('highlight-flash'), 1800);
-    // persistent yellow shadow over the chosen member -- unlike the brief
-    // flash above, this stays until a new بحث search starts or رجوع undoes
-    // this exact reveal
-    clearSearchMatch();
-    n._row.classList.add('search-match');
-    searchMatchRow = n._row;
-    updateGenBreadcrumb(n);
+    btn.disabled = !panelOpen;
   }
 
   function listGoBack(){
-    // Closing an open بحث view takes priority over undoing a past reveal.
     // بحث used to toggle itself closed again on a second click, which read
     // as "I have to press بحث to get OUT of بحث" -- رجوع is the dedicated
     // "back out of this" control everywhere else on this page, so it's
-    // what cancels an open search now too (see updateListBackBtn for why
-    // it's enabled whenever the search view is open, even with no history
-    // yet).
+    // what cancels an open search now too.
     const panel = document.getElementById('listSearchPanel');
     if(panel && panel.style.display !== 'none'){
       showListTree();
       updateListBackBtn();
-      return;
     }
-    if(!listHistory.length) return;
-    const entry = listHistory.pop();
-    entry.openedAncestors.forEach(cur => {
-      if(cur._childWrap) cur._childWrap.classList.add('collapsed');
-      const t = cur._row && cur._row.querySelector('.toggle');
-      if(t) t.classList.remove('open');
-    });
-    restoreScrollPos(entry.scrollY);
-    // every reveal in this history came from a بحث search, so undoing one
-    // also clears the yellow shadow it set (but only if it's still the same
-    // row -- a later search may have already replaced it)
-    if(entry.matchedRow === searchMatchRow) clearSearchMatch();
-    // same idea for the breadcrumb: only clear it if nothing since this
-    // reveal (a later search, quick-jump, or manual row click) has already
-    // moved it on to describe a different row
-    if(entry.matchedRow === breadcrumbRow) updateGenBreadcrumb(null);
-    updateListBackBtn();
   }
   document.getElementById('listBackBtn').addEventListener('click', listGoBack);
 
@@ -2813,7 +2790,7 @@
     if(matches.length === 1){
       searchResultsBox.style.display = 'none';
       showListTree();
-      revealNode(matches[0]);
+      centerListOn(matches[0], true);
       return;
     }
     if(!matches.length){
@@ -2830,7 +2807,7 @@
     searchResultsBox.style.display = 'none';
     showAmbiguousMatches(matches, (chosen) => {
       showListTree();
-      revealNode(chosen);
+      centerListOn(chosen, true);
     });
   }
   document.getElementById('listSearchBtn').addEventListener('click', runListSearch);
