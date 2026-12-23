@@ -114,13 +114,36 @@
      also visibly wiggle the "fixed" header/toolbar above it, so this now
      covers both axes; see those elements' own overscroll-behavior too.) */
   html, body{ overscroll-behavior:none; }
+  /* ---- fixed app-shell layout, every screen size ----
+     height:100%+overflow:hidden here (plus .wrap/.tree-viewport and
+     friends just below) is what keeps the header, theme-switcher pills,
+     and each page's own toolbar/hint/chips/breadcrumb permanently in
+     place, with only ONE pane per page -- the tree rows, or the chart/
+     search-form -- actually scrolling. This used to be gated behind a
+     max-width:768px/touch-device media query (desktop just let the whole
+     page scroll normally), but that left the toolbar, quick-jump chips,
+     and breadcrumb scrolling away on a wide desktop window too, same as
+     on a phone -- reported as "I lose the buttons/branches/the name I
+     centered on once I scroll" on BOTH, so none of this is gated by that
+     media query anymore; it's just always on. */
+  html, body{ height:100%; overflow:hidden; }
   body{
     margin:0; padding:0;
     font-family:'Cairo','Tahoma',sans-serif;
     background:#eaf5ee;
     color:#1c2e24;
   }
-  .wrap{ max-width:1100px; margin:0 auto; padding:20px 16px 60px; }
+  .wrap{
+    max-width:1100px; margin:0 auto; padding:10px 12px 0; box-sizing:border-box;
+    /* 100dvh (falls back to 100vh in older browsers, which simply don't
+       recognize the dvh unit and keep the line above) tracks the ACTUAL
+       visible height as a phone's browser chrome (address bar) animates
+       in/out during a touch scroll -- plain 100vh is a static number that
+       doesn't track that, so the fixed header/toolbar above the
+       scrollable tree could visibly jump/wiggle as the chrome moved. */
+    height:100vh; height:100dvh; max-height:100vh; max-height:100dvh;
+    overflow:hidden; display:flex; flex-direction:column;
+  }
   /* أقربائي/فرعي specifically (not the list page) get a much wider column on
      desktop -- their chart has real content that can grow into extra room,
      unlike the list page's already-well-used fixed-width rows. Reported as
@@ -128,8 +151,12 @@
      left large empty margins on both sides. */
   html[data-theme="circular"] .wrap, html[data-theme="org"] .wrap{ max-width:1500px; }
 
-  .controls{ display:flex; flex-direction:column; gap:8px; margin:0; }
-  .controls button{
+  /* .circular-toolbar (أقربائي/فرعي) shares every one of these rules
+     alongside .controls (شجرة الصالح) -- all three pages now use the exact
+     same icon-only toolbar look (see the combined selectors below, and the
+     "all screen sizes, every page" row-layout rules further down). */
+  .controls, .circular-toolbar{ display:flex; flex-direction:column; gap:8px; margin:0; }
+  .controls button, .circular-toolbar button{
     display:inline-flex; align-items:center; justify-content:center; gap:7px;
     font-family:inherit; font-size:.88em; cursor:pointer;
     background:var(--gold-gradient); color:#fff; border:none;
@@ -137,10 +164,10 @@
     box-shadow:var(--shadow-sm);
     transition:box-shadow .15s ease, transform .15s ease, opacity .15s ease;
   }
-  .controls button:hover{ box-shadow:var(--shadow-md); transform:translateY(-1px); }
-  .controls button:active{ transform:translateY(0); box-shadow:var(--shadow-sm); }
-  .controls button:disabled{ opacity:.4; cursor:default; }
-  .controls button:disabled:hover{ box-shadow:var(--shadow-sm); transform:none; }
+  .controls button:hover, .circular-toolbar button:hover{ box-shadow:var(--shadow-md); transform:translateY(-1px); }
+  .controls button:active, .circular-toolbar button:active{ transform:translateY(0); box-shadow:var(--shadow-sm); }
+  .controls button:disabled, .circular-toolbar button:disabled{ opacity:.4; cursor:default; }
+  .controls button:disabled:hover, .circular-toolbar button:disabled:hover{ box-shadow:var(--shadow-sm); transform:none; }
   /* matches the other green pill buttons in this toolbar (white bold text) —
      it used to be a plain white/outlined checkbox that stood out from its
      green siblings */
@@ -152,32 +179,33 @@
   }
   .hide-female-toggle:hover{ box-shadow:var(--shadow-md); transform:translateY(-1px); }
   .hide-female-toggle input{ accent-color:#fff; }
-  /* شجرة الصالح's toolbar only (icon-only there -- see its own HTML
-     comment): the checkbox's own native square is visually hidden (it's
-     still a real, focusable, clickable checkbox -- just not drawn, since
-     the whole label already toggles it) and the woman icon takes its
+  /* Every page's toolbar now (icon-only everywhere -- see each one's own
+     HTML comment): the checkbox's own native square is visually hidden
+     (it's still a real, focusable, clickable checkbox -- just not drawn,
+     since the whole label already toggles it) and the woman icon takes its
      place instead -- white like its eye-off sibling, and noticeably
      bigger since it's the main, most legible icon in this button.
      Dimming it once checked (females ARE hidden) mirrors the same
      opacity:.4 convention this file already uses for "off"/disabled
      controls elsewhere. */
-  html[data-theme="modern"] .hide-female-toggle input[type="checkbox"]{
+  .hide-female-toggle input[type="checkbox"]{
     position:absolute; width:1px; height:1px; margin:-1px; padding:0;
     overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0;
   }
-  html[data-theme="modern"] .hide-female-toggle .ic-female{
+  .hide-female-toggle .ic-female{
     fill:#fff; stroke:none; opacity:1; transition:opacity .15s ease;
   }
-  html[data-theme="modern"] .hide-female-toggle input:checked ~ .ic-female{ opacity:.4; }
+  .hide-female-toggle input:checked ~ .ic-female{ opacity:.4; }
 
   .tree-viewport{
     background:#fbfdfc;
     border:1.5px solid var(--line); border-radius:var(--radius-lg);
     padding:14px 10px; margin-top:10px;
-    display:flex; align-items:flex-start; gap:14px;
+    display:flex; flex-direction:column; align-items:stretch; gap:14px;
+    flex:1 1 auto; min-height:0; min-width:0; overflow:hidden;
     box-shadow:var(--shadow-lg);
   }
-  .tree-content{ flex:1 1 auto; min-width:0; }
+  .tree-content{ display:flex; flex-direction:column; flex:1 1 auto; height:100%; min-height:0; min-width:0; }
 
   .search-panel-wrap{ position:relative; }
   .search-panel{
@@ -405,18 +433,18 @@
      instead of each demanding its full natural size first. min-height:44px
      keeps each a reasonably sized tap target even though its icon alone
      is small. */
-  html[data-theme="modern"] .controls{ flex-direction:row; flex-wrap:nowrap; align-items:stretch; }
-  html[data-theme="modern"] .controls button,
-  html[data-theme="modern"] .controls .hide-female-toggle{
+  .controls, .circular-toolbar{ flex-direction:row; flex-wrap:nowrap; align-items:stretch; flex:0 0 auto; }
+  .controls button, .controls .hide-female-toggle,
+  .circular-toolbar button, .circular-toolbar .hide-female-toggle{
     flex:1 1 0; min-width:0; min-height:44px; padding:8px 3px; gap:2px;
   }
-  html[data-theme="modern"] .controls .btn-ic{ width:19px; height:19px; }
+  .controls .btn-ic, .circular-toolbar .btn-ic{ width:19px; height:19px; }
   /* Two icons share this one cell: the small eye-off icon just names the
      action (hide), while the woman icon is the one that actually needs to
      read clearly, so it's sized up well past the other buttons' own
      19px -- bigger than everything else in this row on purpose. */
-  html[data-theme="modern"] .controls .hide-female-toggle .btn-ic{ width:13px; height:13px; }
-  html[data-theme="modern"] .controls .hide-female-toggle .ic-female{ width:24px; height:24px; }
+  .controls .hide-female-toggle .btn-ic, .circular-toolbar .hide-female-toggle .btn-ic{ width:13px; height:13px; }
+  .controls .hide-female-toggle .ic-female, .circular-toolbar .hide-female-toggle .ic-female{ width:24px; height:24px; }
   html[data-theme="modern"] .controls .list-hint{
     flex:1 1 0; min-width:0; margin:0; display:flex; align-items:center; justify-content:center;
     font-size:1.1em; padding:8px 4px; cursor:pointer;
@@ -460,13 +488,16 @@
   /* ================= branch quick-jump row (شجرة الصالح page) =============
      One pill per main branch (the depth-4 "البرانش" level), colored with
      that branch's own BRANCH_COLORS shade for continuity with the
-     .branch-bar strip already shown next to every row. A horizontal,
-     independently-scrolling strip (not wrapping) keeps this to one slim
-     line regardless of how many branches exist, so it costs the tree
-     below the same small amount of vertical room no matter what. */
+     .branch-bar strip already shown next to every row. Wraps onto as many
+     short rows as it needs (was a single horizontally-scrolling strip --
+     reported as "some branches are hidden off to the side and I have to
+     scroll sideways to reach them"), so every chip is visible at once
+     without scrolling, and -- since this row sits above #treeViewport in
+     the fixed part of the app-shell (see .branch-jump-row's own
+     flex:0 0 auto, below) -- stays in view the whole time too. */
   .branch-jump-row{
-    display:flex; gap:7px; overflow-x:auto; overflow-y:hidden;
-    padding:2px 2px 10px; margin:0; -webkit-overflow-scrolling:touch;
+    display:flex; flex-wrap:wrap; gap:7px;
+    padding:2px 2px 10px; margin:0;
   }
   .branch-jump-chip{
     flex:0 0 auto; display:flex; align-items:baseline; gap:5px;
@@ -489,16 +520,30 @@
     border:1.5px solid var(--line); border-radius:var(--radius-sm);
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
   }
+  /* Both sit above #treeViewport inside #listTreePanel's own flex column
+     (see .list-tree-panel.panel-shown) -- flex:0 0 auto keeps them pinned
+     at their own natural height while #treeViewport (flex:1 1 auto) takes
+     all the remaining room and does the actual scrolling. */
+  .branch-jump-row, .gen-breadcrumb{ flex:0 0 auto; }
 
   /* ================= circular theme (radial / sunburst chart) ================= */
   .circular-view{ display:none; flex:1 1 auto; min-width:0; text-align:center; }
   html[data-theme="circular"] #treeContent{ display:none; }
-  html[data-theme="circular"] .circular-view{ display:block; }
+  /* أقربائي: hint banner + its own toolbar stay put; only the chart + its
+     zoom hint/caption (.circ-scroll-area) scroll (see the app-shell rules
+     near the top of this stylesheet). */
+  html[data-theme="circular"] .circular-view{
+    display:flex; flex-direction:column; height:100%; min-height:0; min-width:0;
+  }
   html[data-theme="circular"] .tree-viewport{
     background:#fff; border:1.5px solid var(--line); border-radius:var(--radius-lg);
     box-shadow:var(--shadow-lg);
   }
-  .relatives-search-panel{ max-width:420px; margin:14px auto 0; text-align:right; }
+  .relatives-search-panel{
+    max-width:420px; margin:14px auto 0; text-align:right;
+    flex:1 1 auto; min-height:0; min-width:0; overflow-y:auto; overflow-x:hidden;
+    -webkit-overflow-scrolling:touch; overscroll-behavior:none;
+  }
   .relatives-search-panel .rel-intro{ color:var(--ink-soft); font-size:.9em; margin:0 0 12px; text-align:center; }
   #relSearchBtn, #orgSearchBtn, #listSearchBtn{
     display:flex; align-items:center; justify-content:center; gap:8px; font-family:inherit; font-weight:800;
@@ -514,7 +559,8 @@
      the media query's rule regardless of viewport, which used to force
      display:block even on mobile and silently break the flex-fill chain
      that lets the chart grow into unused vertical space. */
-  .circular-chart-panel.panel-shown{ display:block; }
+  .circular-chart-panel.panel-shown{ display:flex; flex-direction:column; height:100%; min-height:0; min-width:0; }
+  .circular-chart-panel > .list-hint, .circular-chart-panel > .org-trail, .circular-toolbar{ flex:0 0 auto; }
   /* شجرة الصالح (list) page: same swap-the-whole-view pattern as
      أقربائي/فرعي above -- #listSearchPanel (reusing .relatives-search-panel)
      and #listTreePanel (hint + #treeViewport) are never both visible at
@@ -522,30 +568,11 @@
      as .circular-chart-panel.panel-shown just above for why this is a
      class, not an inline style. */
   .list-tree-panel{ display:none; }
-  .list-tree-panel.panel-shown{ display:block; }
-  .circular-toolbar{
-    display:flex; align-items:center; justify-content:center; gap:10px;
-    flex-wrap:wrap; padding:10px 6px 0;
-  }
-  .circular-toolbar button{
-    display:inline-flex; align-items:center; gap:6px;
-    font-family:inherit; font-size:.85em; cursor:pointer;
-    background:var(--gold-gradient); color:#fff; border:none;
-    padding:8px 16px; border-radius:999px; font-weight:700;
-    box-shadow:var(--shadow-sm);
-    transition:box-shadow .15s ease, transform .15s ease, opacity .15s ease;
-  }
-  .circular-toolbar button:hover{ box-shadow:var(--shadow-md); transform:translateY(-1px); }
-  .circular-toolbar button:disabled{ opacity:.4; cursor:default; }
-  .circular-toolbar button:disabled:hover{ box-shadow:var(--shadow-sm); transform:none; }
-  /* match the إخفاء الإناث toggle to the rest of this toolbar's pill buttons */
-  .circular-toolbar .hide-female-toggle{
-    background:var(--gold-gradient); color:#fff; border:none;
-    padding:8px 16px; border-radius:999px; font-weight:700; font-size:.85em;
-    box-shadow:var(--shadow-sm); transition:box-shadow .15s ease, transform .15s ease;
-  }
-  .circular-toolbar .hide-female-toggle:hover{ box-shadow:var(--shadow-md); transform:translateY(-1px); }
-  .circular-toolbar .hide-female-toggle input{ accent-color:#fff; }
+  .list-tree-panel.panel-shown{ display:flex; flex-direction:column; height:100%; min-height:0; min-width:0; }
+  /* .circular-toolbar's own layout/button/hide-female-toggle rules all now
+     live with .controls's (see the combined selectors near the top of this
+     stylesheet) -- this page just needs its own small top padding. */
+  .circular-toolbar{ padding:10px 0 0; }
   .circ-zoom-wrap{
     /* was capped at 560px, then 960px -- still left visibly unused white
        card around the chart on a wide desktop window ("this area is lost
@@ -561,31 +588,27 @@
        screen itself -- reported as "opens bigger than the screen", and
        since the chart's own wedges (including an all-daughters wedge,
        reported separately as "not shown") can end up scrolled below the
-       fold once that happens, both reports were really the one bug. Capping
-       height too (never under 400px, so it doesn't shrink unreasonably on a
-       short window either) lets #circSvg's preserveAspectRatio pick
-       whichever of width/height is actually the tighter fit, exactly like
-       it already does for فرعي's canvas. */
-    /* a max-height alone doesn't actually work here: with no height of its
-       own, this box's height is 'auto' (driven by its content, the SVG),
-       and an 'auto' ancestor height is exactly the case where a percentage
-       height on the SVG child falls back to width-driven sizing (CSS2.1
-       10.5) REGARDLESS of any max-height clamp on the ancestor -- the SVG
-       would still lay itself out at the full, oversized width-driven
-       square, just get its overflow silently clipped afterwards instead of
-       actually shrinking. Giving the wrap a genuinely DEFINITE height
-       (not auto, not a clamp) is what lets the SVG's height:100% resolve
-       against a real number, so preserveAspectRatio can pick whichever of
-       width/height is actually tighter and shrink the square to fit. */
-    height:max(400px, calc(100vh - 320px));
+       fold once that happens, both reports were really the one bug.
+       This used to cap height with a hand-picked height:max(400px,
+       calc(100vh - 320px)) guess (320px being roughly "however tall the
+       header+toolbar+hint actually are"), which this wrap now gets for
+       free and exactly right instead of guessed: .circ-scroll-area (its
+       flex parent) is a genuine flex:1 1 auto pane inside the app-shell
+       (see the app-shell rules near the top of this stylesheet), so
+       flex:1 1 auto + height:auto here simply fills whatever real room is
+       actually left, however tall the chrome above it happens to be.
+       min-height keeps the chart from being squashed illegibly thin on a
+       short window -- past that floor, .circ-scroll-area's own
+       overflow-y:auto takes over and lets the user scroll to it instead. */
+    flex:1 1 auto; min-height:240px; height:auto;
     border-radius:12px; cursor:grab;
     /* pan-y (not none) is the default: a single-finger drag over a chart
        that isn't zoomed in has nothing useful to pan to (clampCircPan/
        clampOrgPan just snap it straight back), so there's no reason to
-       swallow that gesture -- letting it fall through to native vertical
-       scroll is what lets the page scroll normally when touched over the
-       chart. JS flips this to 'none' only while actually zoomed in enough
-       that a drag would do something, via updateCircTouchAction/
+       swallow that gesture -- letting it fall through to .circ-scroll-
+       area's own native vertical scroll when touched over the chart. JS
+       flips this to 'none' only while actually zoomed in enough that a
+       drag would do something, via updateCircTouchAction/
        updateOrgTouchAction. (Two-finger pinch is unaffected either way --
        pan-y doesn't claim it, so our own pinch handler still gets it.) */
     touch-action:pan-y;
@@ -635,18 +658,24 @@
   .org-view{ display:none; flex:1 1 auto; min-width:0; text-align:center; }
   html[data-theme="org"] #treeContent{ display:none; }
   html[data-theme="org"] .circular-view{ display:none; }
-  html[data-theme="org"] .org-view{ display:block; }
+  /* فرعي: hint banner + trail + toolbar stay put; same app-shell pattern
+     as أقربائي above. */
+  html[data-theme="org"] .org-view{
+    display:flex; flex-direction:column; height:100%; min-height:0; min-width:0;
+  }
   html[data-theme="org"] .tree-viewport{
     background:#fff; border:1.5px solid var(--line); border-radius:var(--radius-lg);
     box-shadow:var(--shadow-lg);
   }
   /* the chart canvas itself reuses أقربائي's .circ-zoom-wrap/.circ-scroll-area
      classes outright for the pinch/wheel-zoom + drag-pan mechanics (an
-     #orgZoomWrap element carries BOTH classes) -- .org-zoom-wrap below only
-     adds what's genuinely different: an explicit height, since (unlike the
-     circular chart, which is always a fixed square SVG that sizes the wrap
-     itself) this canvas's own pixel size varies with family size, so the
-     wrap can't size itself from its content the way أقربائي's does */
+     #orgZoomWrap element carries BOTH classes). Unlike the circular chart
+     (always a fixed square SVG that sizes the wrap itself), .org-box's own
+     children are position:absolute, which never contributes to an
+     ancestor's auto height -- .circ-zoom-wrap's shared flex:1 1 auto now
+     gives this wrap a real, flex-resolved height regardless (same
+     mechanism أقربائي relies on), so .org-zoom-wrap itself needs nothing
+     extra for sizing any more; direction:ltr below is its only addition. */
   /* direction:ltr here is load-bearing, not cosmetic -- and it has to live
      on the WRAP (the canvas's containing block), not the canvas itself:
      a normal-flow block's static position is governed by its CONTAINING
@@ -658,7 +687,7 @@
      rendering the whole chart off-screen. Forcing the WRAP to LTR anchors
      its child at a plain left:0, matching what every .org-box's own
      `left`/`top` already assumes. */
-  .org-zoom-wrap{ height:420px; direction:ltr; }
+  .org-zoom-wrap{ direction:ltr; }
   .org-chart-canvas{ position:relative; transform-origin:0 0; }
   .org-lines{ position:absolute; top:0; left:0; overflow:visible; pointer-events:none; }
   .org-line{ fill:none; stroke:var(--line); stroke-width:2; }
@@ -745,156 +774,36 @@
      area only moves the tree." Giving touch devices this same fixed-header
      + internally-scrollable layout (regardless of width) removes the need
      for page-level scroll over the chart in the first place. */
-  @media (max-width: 768px), (hover: none) and (pointer: coarse){
-    html, body{ height:100%; overflow:hidden; }
-    .wrap{
-      /* 100dvh (falls back to 100vh in older browsers, which simply don't
-         recognize the dvh unit and keep the line above) tracks the
-         ACTUAL visible height as a phone's browser chrome (address bar)
-         animates in/out during a touch scroll. Plain 100vh is a static
-         number (usually sized for the chrome-hidden state) that doesn't
-         track that animation, so the "fixed" header/toolbar above the
-         scrollable tree could visibly jump/wiggle as the chrome moved --
-         reported as the whole top area wiggling up/down (and, since a
-         resize also nudges flex layout horizontally by a sub-pixel or two
-         on some phones, left/right as well). */
-      height:100vh; height:100dvh; max-height:100vh; max-height:100dvh;
-      overflow:hidden; display:flex; flex-direction:column; padding:10px 12px 0;
-    }
-    .site-header, .theme-switcher{ flex:0 0 auto; }
+  /* .circ-zoom-wrap's own flex-fill rule (near its own definition) already
+     makes it, .circ-zoom-hint and .circ-caption are its flex siblings
+     inside .circ-scroll-area's column -- pinned at their own natural
+     height the same way .branch-jump-row/.gen-breadcrumb are above. */
+  .circ-zoom-hint, .circ-caption{ flex:0 0 auto; }
+
+  /* Everything that used to live here (html/body height, .wrap, .controls,
+     .tree-viewport, .tree-content, #treeViewport, .circular-view/.org-view,
+     .relatives-search-panel, .circular-chart-panel.panel-shown, .circ-
+     scroll-area, .circ-zoom-wrap, ...) is now unconditional -- see the
+     app-shell rules near the top of this stylesheet and each element's own
+     definition -- since reported "the toolbar/branches/breadcrumb scroll
+     away" happened on a full-width desktop window too, not just a narrow
+     or touch one. Only this one genuinely screen-size-specific tweak is
+     still gated by a media query: */
+  @media (max-width: 480px){
     /* Each generation indents its .children by 30px (15+15) on the
        desktop-sized modern theme -- fine with hundreds of pixels to spare,
-       but توسيع الكل can run a branch 13 generations deep, and at 30px/
-       level that alone eats 300px-plus of a phone's ~340px-wide tree pane,
-       squeezing a deep row's own avatar+name into a sliver too narrow to
-       read (reported: a بحث search match that deep rendered with its name
-       cut off and no way to see it). Shrinking the per-level indent on
-       mobile only keeps nesting visible without starving deep rows of the
-       room their own content actually needs. */
-    html[data-theme="modern"] .children{ margin-inline-start:7px; padding-inline-start:7px; }
-    /* .tree-viewport's base rule sets align-items:flex-start for its
-       DESKTOP row layout (so the two unequal-height panels don't stretch
-       to match each other) -- on mobile it's a column instead, where
-       align-items controls WIDTH, not height, and flex-start there means
-       "don't stretch, size to content": a deeply-expanded row wider than
-       the screen would then grow #treeContent/.circular-view (and
-       everything stacked inside them, including the "fixed" toolbar)
-       past the viewport instead of being contained and clipped by their
-       own inner overflow-x:hidden panes. Restoring the normal stretch
-       behavior here keeps width properly constrained; it has no effect
-       on the desktop row layout, which isn't in this media query. */
-    .tree-viewport{
-      flex-direction:column; align-items:stretch;
-      flex:1 1 auto; min-height:0; min-width:0; overflow:hidden;
-    }
-
-    /* شجرة الصالح (list) page: toolbar stays put; #listSearchPanel and
-       #listTreePanel are never both visible at once (see
-       showListSearchForm()/showListTree()), each getting the same
-       fixed-chrome-plus-one-scroll-region treatment as أقربائي/فرعي's own
-       search-form/chart pair just below. */
-    .tree-content{ display:flex; flex-direction:column; height:100%; min-height:0; min-width:0; }
-    .controls{ flex:0 0 auto; }
-    /* Same reasoning as .controls just above: #listTreePanel is also a
-       flex column here (see .list-tree-panel.panel-shown a few lines
-       down), so its own two new children need flex:0 0 auto too, or they
-       could get squeezed by the flex layout instead of just taking their
-       own natural (small) height above the scrolling tree. */
-    .branch-jump-row, .gen-breadcrumb{ flex:0 0 auto; }
-    /* No phone/tablet override here anymore: the base icon-only, single-row
-       .controls rule (see its own comment where it's defined) now applies
-       on every screen size, including this one -- that's the whole point
-       of going icon-only, it leaves the toolbar compact enough to no
-       longer need a separate, bigger wrapping layout just for small
-       screens, and frees up extra vertical room for the tree below. */
-    /* #listSearchPanel reuses .relatives-search-panel's own flex:1 1 auto
-       + overflow-y:auto treatment (its rule is a few lines down, shared
-       with أقربائي/فرعي) -- it's now a full, independently-scrolling view
-       in its own right, not a small panel squeezed in above the tree, so
-       an ambiguous match's extra candidate cards can no longer end up
-       clipped with nothing able to scroll to them (the bug this replaced). */
-    .list-tree-panel.panel-shown{ display:flex; flex-direction:column; height:100%; min-height:0; min-width:0; }
-    /* min-width:0 alongside overflow-y:auto is what keeps THIS PANE itself
-       from growing wider than the screen when a deeply-expanded row
-       (توسيع الكل can run 13 generations deep) is a bit wider than
-       available -- without it, a flex item's default min-width:auto would
-       let that wide row grow #treeViewport (and everything stacked above
-       it, including the "fixed" toolbar) past the viewport, re-introducing
-       exactly the sideways-drag bug html{overflow-x:hidden} already fixed
-       for the page as a whole (see that rule's own comment, above).
-
-       overflow-x is deliberately auto, not hidden, here: at very deep
-       generations (this is where a بحث reveal/رجوع jumps to) the per-level
-       indentation can eat almost all the available width, leaving too
-       little room for even the row's own avatar + name -- auto lets a
-       phone swipe sideways within this one pane (never the whole page) to
-       reach the rest of a row like that, instead of it being impossible
-       to read at all.
-
-       overscroll-behavior:none stops a touch-scroll that reaches the top
-       or bottom of THIS pane from "chaining" into a rubber-band bounce of
-       whatever's behind/above it -- without it, the "fixed" header/
-       toolbar could visibly wiggle when a phone's scroll gesture
-       overshoots the end of the tree. */
-    #treeViewport{
-      flex:1 1 auto; min-height:0; min-width:0; overflow-y:auto; overflow-x:auto;
-      -webkit-overflow-scrolling:touch; overscroll-behavior:none; padding-bottom:24px;
-    }
-
-    /* أقربائي (circular) page: hint banner + its own toolbar stay put;
-       only the chart + its zoom hint/caption (.circ-scroll-area) scroll */
-    html[data-theme="circular"] .circular-view{
-      display:flex; flex-direction:column; height:100%; min-height:0; min-width:0;
-    }
-    .relatives-search-panel{
-      flex:1 1 auto; min-height:0; min-width:0; overflow-y:auto; overflow-x:hidden;
-      -webkit-overflow-scrolling:touch; overscroll-behavior:none;
-    }
-    .circular-chart-panel.panel-shown{ display:flex; flex-direction:column; height:100%; min-height:0; min-width:0; }
-    .circular-chart-panel > .list-hint, .circular-chart-panel > .org-trail, .circular-toolbar{ flex:0 0 auto; }
-    /* same overscroll-behavior:none reasoning as #treeViewport, above.
-       display:flex here is what lets .circ-zoom-wrap's own flex:1 1 auto
-       (just below) actually take hold -- without a flex *container*, a
-       child's flex shorthand is simply ignored, which used to leave the
-       chart only as tall as its own (unscaled) content and the rest of
-       this pane blank underneath it. */
-    .circ-scroll-area{
-      display:flex; flex-direction:column;
-      flex:1 1 auto; min-height:0; min-width:0; overflow-y:auto; overflow-x:hidden;
-      -webkit-overflow-scrolling:touch; overscroll-behavior:none; padding-bottom:24px;
-    }
-    /* let the chart itself (أقربائي's circle AND فرعي's org-canvas) grow to
-       fill whatever vertical room .circ-scroll-area has left after the
-       hint/caption text below it, instead of shrink-wrapping to its own
-       content height and leaving the remainder blank. max-width:none drops
-       the 560px desktop cap too, so a wide phone (e.g. landscape) can use
-       its full width as well. */
-    .circ-zoom-wrap{
-      /* min-height keeps the chart from being squashed illegibly thin on a
-         short viewport (e.g. a phone in landscape, where there's little
-         vertical room left after the fixed toolbar/hint/caption) -- past
-         that floor, .circ-scroll-area's own overflow-y:auto (set above)
-         takes over and lets the user scroll to it instead. */
-      /* height:auto (not max-height:none) overrides the desktop vh-based
-         fixed height above -- mobile sizes this wrap through the flex
-         app-shell itself (flex-grow filling whatever .circ-scroll-area
-         leaves it), and 100vh's own "address bar" wobble makes a vh-based
-         formula less reliable here anyway, so this resets back to letting
-         flex (not a fixed height) drive it, same as before. */
-      flex:1 1 auto; min-height:240px; min-width:0; max-width:none; height:auto;
-    }
-    .circ-zoom-hint, .circ-caption{ flex:0 0 auto; }
-
-    /* فرعي (org-chart) page: hint banner + trail + toolbar stay put.
-       #orgSearchPanel/#orgChartPanel/#orgZoomWrap reuse
-       .relatives-search-panel/.circular-chart-panel/.circ-zoom-wrap,
-       already covered by the rules above -- .org-zoom-wrap only needs to
-       cancel its desktop fixed height (the flex-grow + max-width:none above
-       already apply to it via the shared .circ-zoom-wrap class). */
-    html[data-theme="org"] .org-view{
-      display:flex; flex-direction:column; height:100%; min-height:0; min-width:0;
-    }
-    .org-zoom-wrap{ height:auto; }
+       but a branch can run 13 generations deep, and at 30px/level that
+       alone eats 300px-plus of a phone's ~340px-wide tree pane, squeezing
+       a deep row's own avatar+name into a sliver too narrow to read
+       (reported: a بحث search match that deep rendered with its name cut
+       off and no way to see it). A smaller, but still clearly stepped,
+       per-level indent on a narrow phone keeps nesting visible without
+       starving deep rows of the room their own content actually needs --
+       bumped from an earlier 7px (barely visible one generation to the
+       next, reported as "move this generation further left, it isn't
+       clear which generation is which") up to 11px, still well short of
+       the desktop step. */
+    html[data-theme="modern"] .children{ margin-inline-start:11px; padding-inline-start:11px; }
   }
 
   /* ---- phone-landscape lock --------------------------------------------
@@ -1218,11 +1127,16 @@
 
       <div class="circular-chart-panel" id="circularChartPanel">
         <p class="list-hint">أضغط على أي أسم لفتح شجرته</p>
+        <!-- Icon-only now, same treatment as شجرة الصالح's own .controls
+             toolbar (see its HTML comment): a title/aria-label tooltip
+             carries each button's meaning instead of a printed label, which
+             is what makes a single compact row possible on a phone without
+             crowding out the chart below it. -->
         <div class="circular-toolbar">
-          <button type="button" id="relNewSearchBtn"><svg class="btn-ic"><use href="#ic-search"></use></svg> بحث جديد</button>
-          <button type="button" id="circBackBtn"><svg class="btn-ic"><use href="#ic-arrow-left"></use></svg> رجوع</button>
-          <button type="button" id="circZoomResetBtn"><svg class="btn-ic"><use href="#ic-rotate"></use></svg> الحجم الأصلي</button>
-          <label class="hide-female-toggle"><input type="checkbox" id="circHideFemaleChk"> <svg class="btn-ic"><use href="#ic-eye-off"></use></svg> إخفاء الإناث</label>
+          <button type="button" id="relNewSearchBtn" title="بحث جديد" aria-label="بحث جديد"><svg class="btn-ic"><use href="#ic-search"></use></svg></button>
+          <button type="button" id="circBackBtn" title="رجوع" aria-label="رجوع"><svg class="btn-ic"><use href="#ic-arrow-left"></use></svg></button>
+          <button type="button" id="circZoomResetBtn" title="الحجم الأصلي" aria-label="الحجم الأصلي"><svg class="btn-ic"><use href="#ic-rotate"></use></svg></button>
+          <label class="hide-female-toggle" title="إخفاء الإناث"><input type="checkbox" id="circHideFemaleChk" aria-label="إخفاء الإناث"><svg class="btn-ic"><use href="#ic-eye-off"></use></svg><svg class="btn-ic ic-female" aria-hidden="true"><use href="#ic-female"></use></svg></label>
         </div>
         <div class="circ-scroll-area">
           <div class="circ-zoom-wrap" id="circZoomWrap">
@@ -1274,10 +1188,10 @@
         <p class="list-hint">👆 اضغط على أي صندوق لفتح فرعه</p>
         <p class="org-trail" id="orgTrail"></p>
         <div class="circular-toolbar">
-          <button type="button" id="orgNewSearchBtn"><svg class="btn-ic"><use href="#ic-search"></use></svg> بحث جديد</button>
-          <button type="button" id="orgBackBtn"><svg class="btn-ic"><use href="#ic-arrow-left"></use></svg> رجوع</button>
-          <button type="button" id="orgZoomResetBtn"><svg class="btn-ic"><use href="#ic-rotate"></use></svg> الحجم الأصلي</button>
-          <label class="hide-female-toggle"><input type="checkbox" id="orgHideFemaleChk"> <svg class="btn-ic"><use href="#ic-eye-off"></use></svg> إخفاء الإناث</label>
+          <button type="button" id="orgNewSearchBtn" title="بحث جديد" aria-label="بحث جديد"><svg class="btn-ic"><use href="#ic-search"></use></svg></button>
+          <button type="button" id="orgBackBtn" title="رجوع" aria-label="رجوع"><svg class="btn-ic"><use href="#ic-arrow-left"></use></svg></button>
+          <button type="button" id="orgZoomResetBtn" title="الحجم الأصلي" aria-label="الحجم الأصلي"><svg class="btn-ic"><use href="#ic-rotate"></use></svg></button>
+          <label class="hide-female-toggle" title="إخفاء الإناث"><input type="checkbox" id="orgHideFemaleChk" aria-label="إخفاء الإناث"><svg class="btn-ic"><use href="#ic-eye-off"></use></svg><svg class="btn-ic ic-female" aria-hidden="true"><use href="#ic-female"></use></svg></label>
         </div>
         <div class="circ-scroll-area">
           <div class="circ-zoom-wrap org-zoom-wrap" id="orgZoomWrap">
