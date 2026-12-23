@@ -418,21 +418,34 @@
   }
 
   /* ================= branded header ================= */
-  .site-header{
-    display:flex; align-items:center; justify-content:center; gap:10px;
-    margin:2px 0 14px; padding:2px 0;
-  }
-  .site-logo{ width:38px; height:38px; display:block; }
+  /* .site-header used to be its own visible row (logo + its name in text),
+     reserving a whole line of height above .theme-switcher for not much --
+     reported as wanting that space back for the trees themselves. The logo
+     moved down onto .theme-switcher's own row instead (see .site-logo,
+     just below); this element now wraps only the hidden <h1> below and
+     keeps no margin/padding of its own, so it no longer reserves any
+     visible space -- a real page heading still exists for screen readers/
+     search engines (the <title> tag covers only the browser tab), it's
+     just not a second line on-screen anymore. */
+  .site-header{ margin:0; padding:0; }
+  /* the "شجرة أسرة الصالح" text next to the logo was separately requested
+     removed (kept in the DOM as the now-hidden <h1> above, same reasoning
+     as that comment) -- hidden the same way the female-filter checkbox's
+     native box already is, see .hide-female-toggle input further down. */
   .site-title{
-    margin:0; font-size:1.22em; font-weight:800; color:var(--maroon);
-    letter-spacing:.2px;
+    position:absolute; width:1px; height:1px; margin:-1px; padding:0;
+    overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0;
   }
 
   /* ================= design switcher ================= */
   .theme-switcher{
     display:flex; align-items:center; justify-content:center; gap:8px;
-    margin:0 0 14px; font-size:.82em; color:var(--ink-soft); flex-wrap:wrap;
+    margin:2px 0 14px; font-size:.82em; color:var(--ink-soft); flex-wrap:wrap;
   }
+  /* sized/spaced to sit comfortably in-line with the theme-switcher's own
+     pill buttons now that it lives on their row (see the HTML comment on
+     .site-header, above, for why it moved here from its own line). */
+  .site-logo{ width:30px; height:30px; display:block; margin-inline-end:4px; }
   .theme-switcher .theme-btn{
     display:inline-flex; align-items:center; gap:6px;
     font-family:inherit; font-size:.95em; cursor:pointer;
@@ -1031,12 +1044,21 @@
 </svg>
 <div class="wrap">
 
+  <!-- site-header no longer its own row -- it used to sit above
+       .theme-switcher as a separate line (logo + the now visually-hidden
+       <h1>, see .site-title), which on a phone ate a whole extra line of
+       height for very little (the logo alone). Moved the logo itself down
+       onto .theme-switcher's own row instead, next to the 3 theme tabs
+       (see .site-logo's rule, where it's now styled for that row), so this
+       element keeps only the hidden <h1> -- a real page heading still
+       exists for screen readers/SEO, it just no longer reserves any
+       visible space of its own (margin/padding zeroed below). -->
   <header class="site-header">
-    <img src="android-chrome-512x512.png" alt="شعار شجرة أسرة الصالح" class="site-logo">
     <h1 class="site-title">شجرة أسرة الصالح</h1>
   </header>
 
   <div class="theme-switcher">
+    <img src="android-chrome-512x512.png" alt="شعار شجرة أسرة الصالح" class="site-logo">
     <button type="button" class="theme-btn" data-theme-choice="modern"><svg class="btn-ic"><use href="#ic-tree"></use></svg> شجرة الصالح</button>
     <button type="button" class="theme-btn" data-theme-choice="circular"><svg class="btn-ic"><use href="#ic-users"></use></svg> أقربائي</button>
     <button type="button" class="theme-btn" data-theme-choice="org"><svg class="btn-ic"><use href="#ic-sitemap"></use></svg> فرعي</button>
