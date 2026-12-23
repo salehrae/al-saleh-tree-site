@@ -525,6 +525,21 @@
      at their own natural height while #treeViewport (flex:1 1 auto) takes
      all the remaining room and does the actual scrolling. */
   .branch-jump-row, .gen-breadcrumb{ flex:0 0 auto; }
+  /* the pane that actually scrolls on شجرة الصالح -- everything above it
+     (header/tabs/toolbar/chips/breadcrumb) is flex:0 0 auto and pinned,
+     this is the one flex:1 1 auto item that takes the remaining room and
+     grows a scrollbar instead of overflowing past the "fixed" chrome.
+     overflow-x is deliberately auto, not hidden: at very deep generations
+     the per-level indentation can eat almost all the available width,
+     leaving too little room for even the row's own avatar + name -- auto
+     lets a sideways swipe/drag within THIS pane alone (never the whole
+     page) reach the rest of a row like that. overscroll-behavior:none
+     stops a scroll that reaches the top/bottom of this pane from
+     "chaining" into a rubber-band bounce of whatever's behind it. */
+  #treeViewport{
+    flex:1 1 auto; min-height:0; min-width:0; overflow-y:auto; overflow-x:auto;
+    -webkit-overflow-scrolling:touch; overscroll-behavior:none; padding-bottom:24px;
+  }
 
   /* ================= circular theme (radial / sunburst chart) ================= */
   .circular-view{ display:none; flex:1 1 auto; min-width:0; text-align:center; }
@@ -573,6 +588,19 @@
      live with .controls's (see the combined selectors near the top of this
      stylesheet) -- this page just needs its own small top padding. */
   .circular-toolbar{ padding:10px 0 0; }
+  /* the pane that actually scrolls on أقربائي/فرعي -- same reasoning as
+     #treeViewport just above: everything else around the chart (hint/
+     toolbar/trail) is flex:0 0 auto and pinned, this is the one
+     flex:1 1 auto item that takes the remaining room. display:flex here
+     is what lets .circ-zoom-wrap's own flex:1 1 auto (just below) actually
+     take hold -- without a flex *container*, a child's flex shorthand is
+     simply ignored, which left the chart only as tall as its own
+     (unscaled) content with the rest of this pane blank underneath it. */
+  .circ-scroll-area{
+    display:flex; flex-direction:column;
+    flex:1 1 auto; min-height:0; min-width:0; overflow-y:auto; overflow-x:hidden;
+    -webkit-overflow-scrolling:touch; overscroll-behavior:none; padding-bottom:24px;
+  }
   .circ-zoom-wrap{
     /* was capped at 560px, then 960px -- still left visibly unused white
        card around the chart on a wide desktop window ("this area is lost
