@@ -62,6 +62,21 @@
       document.documentElement.setAttribute('data-theme', 'modern');
     }
   })();
+  // ---- belt-and-suspenders for real iOS Safari: html/body get
+  // position:fixed (see that rule's own comment, in <style> below) to stop
+  // a finger-drag from moving the page itself, but a touchmove that starts
+  // on something that ISN'T one of this page's few genuinely-scrollable
+  // panes can still occasionally nudge the visual viewport on iOS even
+  // with that in place. Blocking the default there (and ONLY there) is
+  // the standard, fully-reliable fix -- every pane that's actually meant
+  // to scroll (the tree rows, the chart area, the 5-field search forms,
+  // the help/ambiguous-match overlays) is listed below and left untouched,
+  // so this never fights the scrolling this site actually wants.
+  document.addEventListener('touchmove', function(e){
+    if(!e.target.closest('#treeViewport, .circ-scroll-area, .relatives-search-panel, .list-help-overlay, .ambiguous-overlay, #orientationLockOverlay')){
+      e.preventDefault();
+    }
+  }, { passive:false });
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
@@ -125,8 +140,19 @@
      and breadcrumb scrolling away on a wide desktop window too, same as
      on a phone -- reported as "I lose the buttons/branches/the name I
      centered on once I scroll" on BOTH, so none of this is gated by that
-     media query anymore; it's just always on. */
-  html, body{ height:100%; overflow:hidden; }
+     media query anymore; it's just always on.
+
+     position:fixed + width:100% on top of height:100%+overflow:hidden is
+     specifically for real iOS Safari: overflow:hidden alone stops a mouse
+     wheel/trackpad from moving <html>/<body>, but iOS Safari can still let
+     a finger drag the page itself by a few px (reported: the header/tabs
+     visibly slide even though the tree below them was correctly scrolling
+     on its own) -- a known WebKit quirk where overflow:hidden doesn't make
+     <html>/<body> fully immovable to touch the way it does to a wheel.
+     position:fixed does, because a fixed element is taken out of the
+     normal document flow entirely (there is no longer a "page" for a
+     touch-drag to move) rather than merely clipping its overflow. */
+  html, body{ height:100%; overflow:hidden; position:fixed; inset:0; width:100%; }
   body{
     margin:0; padding:0;
     font-family:'Cairo','Tahoma',sans-serif;
