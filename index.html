@@ -2,7 +2,20 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- maximum-scale=1.0 + user-scalable=no: أقربائي/فرعي implement their own
+     pinch-to-zoom on the chart itself (see circZoomWrapEl's pointerdown/
+     pointermove handlers, further down) -- without this, a real iPhone's
+     own native page-pinch-zoom competes with that SAME two-finger gesture
+     (touch-action:pan-y on the chart only reliably suppresses this on some
+     browsers, not iOS Safari in practice), so pinching the chart to zoom
+     it was ALSO zooming/panning the whole page along with it, reported as
+     "أقربائي/فرعي still move" right after شجرة الصالح's own (different,
+     already-fixed) whole-page-drag bug was resolved. This disables the
+     browser's native pinch-zoom site-wide so only the page's own explicit
+     zoom controls (the chart's pinch/wheel, each page's "الحجم الأصلي"
+     reset button) are how a visitor zooms anything, same trade-off any
+     app with its own pinch-to-zoom canvas (maps, photo viewers) makes. -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>شجرة أسرة الصالح — القائمة الكاملة</title>
 <meta name="description" content="تصفح شجرة عائلة الصالح الكاملة، وابحث عن أقاربك بالاسم واسم الأب والجد.">
 <!-- Open Graph / Twitter Card -- so sharing the site link in WhatsApp,
